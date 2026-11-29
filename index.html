@@ -800,7 +800,7 @@ function vPoints(){
     <div class="legend">${CLINICS.map(c=>`<span class="clin" style="--cc:${cv(c.c)}">${esc(c.ar)}</span>`).join("")}</div></section>
   <section class="panel"><div class="panel-h"><div class="filters">
     <select data-f="ptType" aria-label="نوع الموقع">${opts(Object.entries(PT_TYPES),f.ptType,"كل أنواع المواقع")}</select>
-    <select data-f="ptClinic" aria-label="العيادة المشرفة">${clinicOpts(f.ptClinic,"كل العيادات المشرفة")}</select></div><span class="meta muted">${list.length} من ${POINTS.length} نقطة</span></div>
+    <select data-f="ptClinic" aria-label="العيادة المشرفة">${clinicOpts(f.ptClinic,"كل العيادات المشرفة")}</select></div><div class="filters"><span class="meta muted">${list.length} من ${POINTS.length} نقطة</span>${S.admin&&canWrite()?`<button class="btn primary sm" data-act="ent-new" data-kind="point">+ إضافة مخيم أو نقطة</button>`:""}</div></div>
     <div class="tbl-wrap"><table><thead><tr><th>النقطة</th><th>النوع</th><th>العيادة المشرفة</th><th>الزيارات</th><th>الإحداثيات</th></tr></thead><tbody>
     ${list.map(p=>`<tr><td><b>${esc(p.ar)}</b>${p.note?` <span class="chip s-Ready" style="font-size:11px">${esc(p.note)}</span>`:""}<span class="sub">${esc(p.addr||"")}</span></td><td>${PT_TYPES[p.type]||p.type}</td><td>${clin(p.clinic)}</td><td class="num">${p.visits+done(p.id)}</td><td>${p.lat!==""&&p.lat!=null?`<a class="mono" href="${mapsUrl(p.lat,p.lon)}" target="_blank" rel="noopener">${(+p.lat).toFixed(4)}, ${(+p.lon).toFixed(4)}</a>`:'<span class="muted">—</span>'}${S.admin?` <button class="btn sm" data-act="ent-edit" data-kind="point" data-id="${esc(p.id)}">تعديل</button>`:""}</td></tr>`).join("")}
     </tbody></table></div></section>`}
