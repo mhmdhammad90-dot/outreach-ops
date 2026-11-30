@@ -605,7 +605,6 @@ function vAdmin(){
     <div class="filters">${S.mode==="local"?`<button class="btn" data-act="admin-pass">تغيير كلمة المرور</button>`:""}${S.mode==="local"?`<button class="btn" data-act="admin-out">خروج من وضع المشرف</button>`:""}</div></div>
   ${pinPanel()}
   ${membersPanel()}
-  <section class="panel"><div class="panel-h"><div><h2>خطة التغذية المتكاملة · نوفمبر 2026</h2><p>إدراج زيارات الخطة المعتمدة (22 مخيماً × يومان = 44 زيارة) مع مشاركي الحماية. لا يكرر ما أُدرج سابقاً.</p></div><button class="btn primary sm" data-act="import-plan">إدراج زيارات الخطة (${S.ops.filter(o=>o.plan==="nov26").length}/44 مدرجة)</button></div></section>
   <section class="panel"><div class="panel-h"><div><h2>العيادات (${CLINICS.length})</h2><p>حذف العيادة متاح بعد نقل نقاطها لعيادة أخرى</p></div><button class="btn primary sm" data-act="ent-new" data-kind="clinic">+ إضافة عيادة</button></div>
     <div class="tbl-wrap"><table><thead><tr><th>العيادة</th><th>المنطقة</th><th>المدير</th><th>الهاتف</th><th>النقاط</th><th></th></tr></thead><tbody>
     ${CLINICS.map(c=>`<tr><td><span class="clin" style="--cc:${cv(c.c)}"><b>${esc(c.ar)}</b></span><span class="sub" dir="ltr" style="text-align:right">${esc(c.en||"")}</span></td><td>${esc(c.area||"")}${c.lat!==""&&c.lat!=null?`<span class="sub"><a class="mono" href="${mapsUrl(c.lat,c.lon)}" target="_blank" rel="noopener">${(+c.lat).toFixed(5)}, ${(+c.lon).toFixed(5)}</a></span>`:""}</td><td>${esc(c.mgr||"")}</td><td class="mono">${esc(c.phone||"—")}</td><td class="num">${cnt(c.id)}</td>
@@ -747,15 +746,23 @@ function vOverview(){
     </div>
   </div>`}
 
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const curMonth=()=>todayISO().slice(0,7);
+const monthLabel=ym=>MONTHS[+ym.slice(5,7)-1]+" "+ym.slice(0,4);
+const selMonth=()=>S.f.month==null?curMonth():S.f.month;
+const inMonth=o=>{const m=selMonth();return !m||String(o.date||"").startsWith(m)};
+function monthSelect(){const ms=[...new Set([curMonth(),...S.ops.map(o=>String(o.date||"").slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x))])].sort().reverse();
+  return `<select data-f="month" aria-label="الشهر">${ms.map(m=>`<option value="${m}" ${selMonth()===m?"selected":""}>${monthLabel(m)}${m===curMonth()?" (الحالي)":""}</option>`).join("")}<option value="" ${selMonth()===""?"selected":""}>كل الأشهر</option></select>`}
 function vOps(){
-  const f=S.f;const list=sortOps(S.ops.filter(o=>(!f.clinic||o.clinic===f.clinic)&&(!f.status||o.status===f.status)&&(!f.service||o.service===f.service)&&matchQ(o,f.q))).reverse();
+  const f=S.f;const mops=S.ops.filter(inMonth);const list=sortOps(mops.filter(o=>(!f.clinic||o.clinic===f.clinic)&&(!f.status||o.status===f.status)&&(!f.service||o.service===f.service)&&matchQ(o,f.q))).reverse();
   return topbar("ops","سجل عمليات Outreach","كل العمليات المجدولة والمنفذة. اضغط على أي صف لتعديله أو إغلاقه بتقرير زيارة.")+`
   <section class="panel"><div class="panel-h"><div class="filters">
+    ${monthSelect()}
     <select data-f="clinic" aria-label="العيادة">${clinicOpts(f.clinic,"كل العيادات")}</select>
     <select data-f="status" aria-label="الحالة">${opts(STATUSES,f.status,"كل الحالات")}</select>
     <select data-f="service" aria-label="الخدمة">${opts(SERVICES,f.service,"كل الخدمات")}</select>
     <button class="linkbtn" data-act="reset">إلغاء الفلاتر</button></div>
-    <div class="filters"><span class="meta">${N(list.length)} من ${N(S.ops.length)} عملية</span><button class="btn sm" data-act="csv-ops">تصدير CSV</button></div></div>
+    <div class="filters"><span class="meta">${N(list.length)} من ${N(mops.length)} عملية${selMonth()?" في "+monthLabel(selMonth()):""}</span><button class="btn sm" data-act="csv-ops">تصدير CSV</button></div></div>
     ${!S.ready.ops?`<div class="empty"><b>جارٍ تحميل العمليات…</b></div>`:opsTable(list)}
   </section>`}
 
@@ -827,15 +834,16 @@ function vStaff(){
     </tbody></table></div>`}</section>`}
 
 function vReports(){
-  const ops=S.ops,done=ops.filter(o=>o.status==="Completed");
+  const ops=S.ops.filter(inMonth),done=ops.filter(o=>o.status==="Completed");
   const sum=k=>done.reduce((a,o)=>a+(+rep(o)[k]||0),0);
   const pct=ops.length?Math.round(done.length/ops.length*100):0;
   const max=Math.max(1,...CLINICS.map(c=>ops.filter(o=>o.clinic===c.id).length));
   const groups=[["مكتملة",["Completed"],"--ok"],["نشطة في الميدان",ACTIVE,"--live"],["مخططة / جاهزة",["Planned","Ready"],"--info"],["متأخرة / مؤجلة",["Delayed","OnHold"],"--yellow"]];
   const top=[...POINTS].map(p=>({...p,v:p.visits+done.filter(o=>o.point===p.id).length})).sort((a,b)=>b.v-a.v).slice(0,5);
   return topbar("reports","التقارير","نتائج الزيارات: الاستشارات الطبية، فحوصات MUAC، وحالات سوء التغذية.")+`
+  <div class="filters">${monthSelect()}<span class="meta">${selMonth()?"تقارير "+monthLabel(selMonth()):"كل الأشهر"}</span></div>
   <div class="kpis">
-    <div class="kpi"><span>إجمالي العمليات</span><b>${N(ops.length)}</b><small>نسبة الإنجاز ${pct}%</small></div>
+    <div class="kpi"><span>عمليات ${selMonth()?"الشهر":"كل الأشهر"}</span><b>${N(ops.length)}</b><small>نسبة الإنجاز ${pct}%</small></div>
     <div class="kpi"><span>فُحصوا (MUAC)</span><b>${N(sum("scr"))}</b><small>من التقارير اليومية</small></div>
     <div class="kpi alert"><span>إحالات MAM</span><b>${N(sum("mam"))}</b><small>أُحيلت للعيادة</small></div>
     <div class="kpi" style="--x:0"><span>إحالات SAM</span><b style="color:var(--bad)">${N(sum("sam"))}</b><small>أُحيلت للعيادة</small></div>
@@ -883,15 +891,14 @@ function vReady(){
   const days=[[t,"اليوم"],[d1,"يوم العمل التالي"],[d2,"بعده"]].filter(([d],i)=>i>0||ops.some(o=>o.date===d));
   const up=ops.filter(o=>days.some(([d])=>d===o.date)&&o.status!=="OnHold");
   const late=sortOps(ops.filter(openReport)),flags=sortOps(ops.filter(o=>o.flag&&o.date>=t));
-  const plan=S.ops.filter(o=>o.plan==="nov26");
+  const mo=S.ops.filter(o=>String(o.date||"").startsWith(curMonth()));
   return topbar("ready","التنسيق والجاهزية","")+`
-  ${!plan.length&&canWrite()?`<div class="banner localbar"><span>خطة التغذية المتكاملة لشهر نوفمبر 2026 غير مدرجة بعد: 22 مخيماً، 44 يوم زيارة، مع مشاركي الحماية من الخطة.</span><span class="filters"><button class="btn sm primary" data-act="import-plan">إدراج زيارات الخطة</button></span></div>`:""}
   <div class="kpis">
     <div class="kpi"><span>زيارات قادمة</span><b>${N(up.length)}</b><small>اليوم ويوما العمل التاليان</small></div>
     <div class="kpi good"><span>جاهزة للتحرك</span><b>${N(up.filter(isReady).length)}</b><small>اكتملت التأكيدات الأربعة</small></div>
     <div class="kpi ${up.some(o=>!chk(o).site)?"alert":""}"><span>بانتظار مسؤول المخيم</span><b>${N(up.filter(o=>!chk(o).site).length)}</b><small>اتصل وأكّد الموعد والحشد</small></div>
     <div class="kpi ${late.length?"alert":""}"><span>تقارير لم تُسلَّم</span><b>${N(late.length)}</b><small>زيارات مضت ولم تُغلق</small></div>
-    ${plan.length?`<div class="kpi"><span>تقدّم الخطة</span><b>${N(plan.filter(o=>o.status==="Completed").length)}/${plan.length}</b><small>يوم زيارة منجز</small></div>`:""}
+    <div class="kpi"><span>زيارات ${monthLabel(curMonth())}</span><b>${N(mo.filter(o=>o.status==="Completed").length)}/${N(mo.length)}</b><small>منجزة من المضافة حتى الآن</small></div>
   </div>
   <div class="filters"><select data-f="rdClinic" aria-label="العيادة">${clinicOpts(fc,"كل العيادات")}</select><span class="meta">قاعدة الخطة: لا يتحرك الفريق قبل تأكيد مسؤول العيادة ومسؤول المخيم والنقل والأمن.</span></div>
   ${days.map(([d,l])=>{const list=sortOps(ops.filter(o=>o.date===d));const dd=new Date(d+"T00:00");return `<div class="dayhead"><h2>${l} · ${fmtDay(dd)} <span class="mono">${d}</span></h2><div class="filters"><span class="meta">${list.length} زيارة · ${list.filter(isReady).length} جاهزة</span>${list.length?`<button class="btn sm" data-act="copy-day" data-d="${d}">نسخ ملخص اليوم</button>`:""}</div></div>
@@ -993,7 +1000,7 @@ function openOp(op,preset={}){
     <div class="field"><label for="o-service">نوع الخدمة</label><select id="o-service">${opts(SERVICES,o.service)}</select></div>
     <div class="field"><label for="o-status">الحالة</label><select id="o-status">${opts(STATUSES,o.status)}</select></div>
     <div class="prep"><div class="ttl"><span>التنسيق قبل الزيارة</span><span id="o-rbar">${rbar(o)}</span></div>
-      ${S.admin&&!ro?`<label class="full planbox"><input type="checkbox" id="o-plan" ${o.plan==="nov26"?"checked":""}> ضمن خطة التغذية المتكاملة · نوفمبر 2026</label>`:(o.plan==="nov26"?`<p class="full sub2">ضمن خطة نوفمبر 2026</p>`:"")}
+      ${(o.plan==="nov26"?`<p class="full sub2">ضمن خطة نوفمبر 2026</p>`:"")}
       <div class="field"><label for="o-vtype">نوع الزيارة</label><select id="o-vtype">${opts(VTYPES,o.vtype||"","—")}</select></div>
       <div class="field"><label for="o-prot">مشارك الحماية</label><input id="o-prot" value="${esc(o.protection||"")}" placeholder="من خطة التوزيع"></div>
       <div class="field"><label for="o-sfn">مسؤول المخيم (Site Focal Point)</label><input id="o-sfn" value="${esc(o.siteFP.name||"")}" placeholder="الاسم"></div>
