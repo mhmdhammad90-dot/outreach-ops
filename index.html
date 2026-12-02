@@ -739,9 +739,11 @@ async function ssSave(){
 const MOVES=[["in","استلام"],["out","صرف"],["count","جرد"]];
 const MV=Object.fromEntries(MOVES);
 const stockSorted=()=>[...S.stock].sort((a,b)=>(a.date+(a.createdAt||"")).localeCompare(b.date+(b.createdAt||"")));
+const ITEM_ALIAS={"MQ":"LNS-MQ","LQ":"LNS-LQ / RUSF"}; // earlier item names, read-only mapping (records stay as entered)
+const normItem=i=>ITEM_ALIAS[i]||i;
 function stockState(){ // balances + balance-after for every movement
   const bal={},after={},last={};
-  for(const m of stockSorted()){const k=m.clinic+"|"+m.item,q=+m.qty||0;
+  for(const m of stockSorted()){const k=m.clinic+"|"+normItem(m.item),q=+m.qty||0;
     bal[k]=m.type==="count"?q:(bal[k]||0)+(m.type==="in"?q:-q);after[m.id]=bal[k];last[m.clinic]=m.date}
   return {bal,after,last}}
 const qtyTxt=n=>Number.isInteger(n)?N(n):String(+n.toFixed(2));
@@ -750,7 +752,7 @@ function vStock(){
   const cell=(c,i)=>{const v=st.bal[c+"|"+i];return v==null?'<span class="muted">—</span>':`<b class="num ${v<0?"neg":v===0?"zero":""}" dir="ltr">${qtyTxt(v)}</b>`};
   const tot=i=>CLINICS.reduce((a,c)=>a+(st.bal[c.id+"|"+i]||0),0);
   const fm=f.stMonth||"";
-  const log=stockSorted().reverse().filter(m=>(!f.stkClinic||m.clinic===f.stkClinic)&&(!f.stkItem||m.item===f.stkItem)&&(!fm||String(m.date).startsWith(fm)));
+  const log=stockSorted().reverse().filter(m=>(!f.stkClinic||m.clinic===f.stkClinic)&&(!f.stkItem||normItem(m.item)===f.stkItem)&&(!fm||String(m.date).startsWith(fm)));
   const months=[...new Set(S.stock.map(m=>String(m.date||"").slice(0,7)).filter(Boolean))].sort().reverse();
   return topbar("stock","مخزون العيادات","الرصيد بالكرتونة لكل صنف في كل عيادة. يتحدث تلقائياً مع كل استلام أو صرف أو جرد.")+`
   ${ssPanel()}
@@ -758,7 +760,7 @@ function vStock(){
     <div class="tbl-wrap"><table class="stocktbl"><thead><tr><th>العيادة</th>${ITEMS.map(i=>`<th class="c" dir="ltr">${esc(i)}</th>`).join("")}<th>آخر حركة</th></tr></thead><tbody>
     ${CLINICS.map(c=>`<tr><td>${clin(c.id)}</td>${ITEMS.map(i=>`<td class="c"><button class="cellbtn" data-act="stk-pick" data-clinic="${c.id}" data-item="${esc(i)}" ${canWrite()?"":"disabled"}>${cell(c.id,i)}</button></td>`).join("")}<td class="mono muted">${esc(st.last[c.id]||"—")}</td></tr>`).join("")}
     <tr class="totrow"><td><b>المجموع</b></td>${ITEMS.map(i=>`<td class="c"><b class="num">${qtyTxt(tot(i))}</b></td>`).join("")}<td></td></tr>
-    </tbody></table></div></section>
+    </tbody></table></div>${(()=>{const o=Object.entries(st.bal).filter(([k])=>!ITEMS.includes(k.split("|")[1]));return o.length?`<div class="panel-b meta" style="border-top:1px solid var(--line)">أصناف أخرى مسجّلة خارج أصناف WFP: ${o.map(([k,v])=>`<b dir="ltr">${esc(k.split("|")[1])}</b> ${qtyTxt(v)} (${esc(clinic(k.split("|")[0]).ar)})`).join("، ")}</div>`:""})()}</section>
   ${canWrite()?`<section class="panel"><div class="panel-h"><div><h2>تسجيل حركة</h2><p>الاستلام يضيف للرصيد، والصرف يخصم منه، والجرد يثبّت الرصيد على العدد الفعلي في المخزن</p></div></div>
     <form class="panel-b stkform" id="stkForm">
       <div class="field"><label for="sk-clinic">العيادة</label><select id="sk-clinic">${clinicOpts(f.skClinic||CLINICS[0]?.id)}</select></div>
@@ -775,7 +777,7 @@ function vStock(){
     <select data-f="stMonth" aria-label="الشهر"><option value="">كل الأشهر</option>${months.map(m=>`<option value="${m}" ${fm===m?"selected":""}>${monthLabel(m)}</option>`).join("")}</select></div>
     <div class="filters"><span class="meta">${N(log.length)} حركة</span><button class="btn sm" data-act="csv-stklog">تصدير السجل CSV</button></div></div>
     ${!S.ready.ops?`<div class="empty"><b>جارٍ التحميل…</b></div>`:log.length?`<div class="tbl-wrap"><table><thead><tr><th>التاريخ</th><th>العيادة</th><th>الصنف</th><th>الحركة</th><th class="c">العدد</th><th class="c">الرصيد بعدها</th><th>ملاحظة</th><th>سجّلها</th><th></th></tr></thead><tbody>
-    ${log.map(m=>{const sign=m.type==="in"?"+":m.type==="out"?"−":"=";return `<tr><td class="mono">${esc(m.date)}</td><td>${clin(m.clinic)}</td><td dir="ltr" style="text-align:right"><b>${esc(m.item)}</b></td><td><span class="chip ${m.type==="in"?"s-Completed":m.type==="out"?"s-OnSite":"s-Ready"}"><i></i>${MV[m.type]||m.type}</span></td><td class="c num"><span dir="ltr">${sign}${qtyTxt(+m.qty||0)}</span></td><td class="c num ${st.after[m.id]<0?"neg":""}">${qtyTxt(st.after[m.id]??0)}</td><td>${esc(m.note||"")}</td><td class="muted">${esc(m.by||"")}</td>
+    ${log.map(m=>{const sign=m.type==="in"?"+":m.type==="out"?"−":"=";return `<tr><td class="mono">${esc(m.date)}</td><td>${clin(m.clinic)}</td><td dir="ltr" style="text-align:right"><b>${esc(normItem(m.item))}</b>${normItem(m.item)!==m.item?`<span class="sub">سُجّل باسم ${esc(m.item)}</span>`:""}</td><td><span class="chip ${m.type==="in"?"s-Completed":m.type==="out"?"s-OnSite":"s-Ready"}"><i></i>${MV[m.type]||m.type}</span></td><td class="c num"><span dir="ltr">${sign}${qtyTxt(+m.qty||0)}</span></td><td class="c num ${st.after[m.id]<0?"neg":""}">${qtyTxt(st.after[m.id]??0)}</td><td>${esc(m.note||"")}</td><td class="muted">${esc(m.by||"")}</td>
       <td>${S.admin?(S.confirmStk===m.id?`<button class="btn sm danger" data-act="stk-del" data-id="${esc(m.id)}">تأكيد الحذف</button>`:`<button class="btn sm danger" data-act="stk-ask" data-id="${esc(m.id)}">حذف</button>`):""}</td></tr>`}).join("")}
     </tbody></table></div>`:`<div class="empty"><b>لا توجد حركات مخزون بعد</b>${canWrite()?"سجّل أول جرد لكل عيادة لتثبيت الأرصدة الحالية، ثم سجّل الاستلام والصرف.":"ستظهر هنا حركات الاستلام والصرف والجرد."}</div>`}
   </section>`}
