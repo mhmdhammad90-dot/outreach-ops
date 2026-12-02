@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="عمليات Outreach: متابعة زيارات فرق الصحة والتغذية إلى المخيمات ومراكز الإيواء.">
+<meta name="description" content="إدارة قسم التغذية في العيادات: الإنجاز الشهري، المخزون، الكوادر، وعمليات Outreach.">
 <link rel="preconnect" href="https://gmzdlnapsgxidxotdazp.supabase.co">
-<title>عمليات Outreach</title>
+<title>إدارة التغذية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -52,6 +52,7 @@ h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;line-height:1.3
 .brand b{font-family:var(--f-display);font-size:15px;color:#fff;display:block;line-height:1.2}
 .brand small{font-size:11.5px;opacity:.75}
 .nav{display:flex;flex-direction:column;gap:2px}
+.navgrp{font-size:11px;letter-spacing:.04em;opacity:.6;padding:14px 10px 4px;font-weight:600}
 .nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:8px;color:inherit;text-decoration:none;font-weight:500}
 .nav a:hover{background:rgba(255,255,255,.05)}
 .nav a[aria-current="page"]{background:var(--rail-active);color:#fff}
@@ -234,6 +235,9 @@ th .sub{display:block;font-size:11.5px;color:var(--muted)}
 .ring .rs{font-size:11.5px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
 @media (max-width:1100px){.rings{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:560px){.rings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:6px}
+.sechead h2{font-size:17px}
+.kpis.flat{border:0;border-radius:0}
 .achin{width:100%;max-width:110px;text-align:center;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px;font-variant-numeric:tabular-nums}
 .btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
 .btn.wa:hover{filter:brightness(1.08)}
@@ -301,6 +305,7 @@ th .sub{display:block;font-size:11.5px;color:var(--muted)}
   .brand small,.live{display:none}
   .nav{flex-direction:row}
   .nav a{white-space:nowrap;padding:7px 10px}
+  .navgrp{display:none}
   .nav .count{display:none}
   .quick{grid-template-columns:1fr 1fr}
   .quick .name{grid-column:1/-1}
@@ -321,7 +326,7 @@ th .sub{display:block;font-size:11.5px;color:var(--muted)}
   <aside class="rail">
     <div class="brand">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#005EB8"/><circle cx="17" cy="17" r="3.2" fill="#ffffff"/><path d="M10.5 10.5a9.2 9.2 0 0 0 0 13M23.5 10.5a9.2 9.2 0 0 1 0 13M7 7a14 14 0 0 0 0 20M27 7a14 14 0 0 1 0 20" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
-      <div><b id="brandName">عمليات Outreach</b><small id="brandSub">متابعة الزيارات الميدانية</small></div>
+      <div><b id="brandName">إدارة التغذية</b><small id="brandSub">قسم التغذية · العيادات السبع</small></div>
     </div>
     <nav class="nav" id="nav"></nav>
     <button class="adminbtn" id="adminBtn" data-act="admin-toggle">دخول المشرف</button>
@@ -573,8 +578,8 @@ function setLive(){
 /* ---------- site config (editable by admin) ---------- */
 const LSC="outreach-config-v1";
 const LABELS=[
- ["siteName","اسم الموقع","عمليات Outreach"],["preparedBy","بطاقة الزيارة: سطر الإعداد","أُعِدَّ هذا التقرير بواسطة: محمود أبو النجا ومحمد حماد"],["siteSub","السطر تحت الاسم","متابعة الزيارات الميدانية"],
- ["overview.t","عنوان: نظرة عامة","نظرة عامة"],["overview.s","وصف: نظرة عامة","متابعة زيارات فرق الصحة والتغذية إلى المخيمات ومراكز الإيواء."],
+ ["siteName","اسم الموقع","إدارة التغذية"],["preparedBy","بطاقة الزيارة: سطر الإعداد","أُعِدَّ هذا التقرير بواسطة: محمود أبو النجا ومحمد حماد"],["siteSub","السطر تحت الاسم","قسم التغذية · العيادات السبع"],
+ ["overview.t","عنوان: نظرة عامة","نظرة عامة"],["overview.s","وصف: نظرة عامة","متابعة قسم التغذية في العيادات السبع: الإنجاز الشهري، المخزون، الكوادر، وعمليات Outreach."],
  ["ops.t","عنوان: العمليات","سجل عمليات Outreach"],["ops.s","وصف: العمليات","كل العمليات المجدولة والمنفذة. اضغط على أي صف لتعديله أو إغلاقه بتقرير زيارة."],
  ["ready.t","عنوان: التنسيق","التنسيق والجاهزية"],["ready.s","وصف: التنسيق","لا يتحرك أي فريق قبل اكتمال أربعة تأكيدات: مسؤول المخيم، المستلزمات، النقل والأمن، والحماية وWASH."],
  ["week.t","عنوان: الخطة الأسبوعية","الخطة الأسبوعية"],
@@ -582,7 +587,7 @@ const LABELS=[
  ["points.t","عنوان: النقاط","نقاط Outreach والمخيمات"],["points.s","وصف: النقاط","مخيمات النزوح ومراكز الإيواء المستهدفة بخدمات الصحة والتغذية."],
  ["staff.t","عنوان: الكوادر","الكوادر"],["staff.s","وصف: الكوادر","أضف الكوادر وحدّد عيادة كل منهم ليظهروا عند اختيار فريق أي عملية."],
  ["reports.t","عنوان: التقارير","التقارير"],["reports.s","وصف: التقارير","نتائج التقارير اليومية حسب الخطة: الفحص، الإحالات، LNS-MQ، الجلسات، والأمهات المتطوعات."],
- ["nav.overview","القائمة: نظرة عامة","نظرة عامة"],["nav.ready","القائمة: التنسيق","التنسيق والجاهزية"],["nav.ops","القائمة: العمليات","العمليات"],["nav.week","القائمة: الخطة الأسبوعية","الخطة الأسبوعية"],["nav.clinics","القائمة: العيادات","العيادات"],["nav.points","القائمة: النقاط","النقاط والمخيمات"],["nav.staff","القائمة: الكوادر","الكوادر الميدانية"],["nav.reports","القائمة: التقارير","التقارير"],["nav.stock","القائمة: المخزون","مخزون العيادات"],["nav.achv","القائمة: الإنجازات","إنجازات العيادات"]];
+ ["nav.overview","القائمة: نظرة عامة","نظرة عامة"],["nav.ready","القائمة: التنسيق","التنسيق والجاهزية"],["nav.ops","القائمة: العمليات","زيارات Outreach"],["nav.week","القائمة: الخطة الأسبوعية","الخطة الأسبوعية"],["nav.clinics","القائمة: العيادات","العيادات"],["nav.points","القائمة: النقاط","النقاط والمخيمات"],["nav.staff","القائمة: الكوادر","الكوادر"],["nav.reports","القائمة: التقارير","تقارير الزيارات"],["nav.stock","القائمة: المخزون","مخزون العيادات"],["nav.achv","القائمة: الإنجازات","إنجازات العيادات"]];
 const LDEF=Object.fromEntries(LABELS.map(([k,,d])=>[k,d]));
 const T=k=>{const v=(S.config.labels||{})[k];return v!=null&&String(v).trim()!==""?v:LDEF[k]};
 function normalizeConfig(c){c=c||{};let points=Array.isArray(c.points)?c.points:DEF_POINTS,clinics=Array.isArray(c.clinics)&&c.clinics.length?c.clinics:DEF_CLINICS;
@@ -755,11 +760,13 @@ async function stkSubmit(){
 const stockBalRows=()=>{const st=stockState();return [["العيادة",...ITEMS],...CLINICS.map(c=>[c.ar,...ITEMS.map(i=>st.bal[c.id+"|"+i]??"")])]};
 const stockLogRows=()=>{const st=stockState();return [["التاريخ","العيادة","الصنف","الحركة","العدد (كرتونة)","الرصيد بعدها","ملاحظة","سجّلها"],...stockSorted().map(m=>[m.date,clinic(m.clinic).ar,m.item,MV[m.type]||m.type,m.qty,st.after[m.id],m.note||"",m.by||""])]};
 
+const NAV_GROUPS=[["",["overview"]],["العيادات",["achv","stock","staff","clinics"]],["عمليات Outreach",["ready","ops","week","points","reports"]]];
 const VIEWS=[["overview","نظرة عامة"],["ready","التنسيق والجاهزية"],["ops","العمليات"],["week","الخطة الأسبوعية"],["clinics","العيادات"],["points","النقاط والمخيمات"],["staff","الكوادر الميدانية"],["achv","إنجازات العيادات"],["stock","مخزون العيادات"],["reports","التقارير"]];
 const cur=()=>{const h=location.hash.slice(1);return h==="admin"||VIEWS.some(v=>v[0]===h)?h:"overview"};
 function renderNav(){
   const counts={ops:S.ops.length,clinics:CLINICS.length,points:POINTS.length,staff:S.staff.length};
-  $("#nav").innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" ${cur()===k?'aria-current="page"':""}><span>${esc(T("nav."+k))}</span>${counts[k]!=null?`<span class="count">${counts[k]}</span>`:""}</a>`).join("")+(S.admin?`<a href="#admin" class="nav-admin" ${cur()==="admin"?'aria-current="page"':""}><span>لوحة المشرف</span></a>`:"");
+  const link=k=>`<a href="#${k}" ${cur()===k?'aria-current="page"':""}><span>${esc(T("nav."+k))}</span>${counts[k]!=null?`<span class="count">${counts[k]}</span>`:""}</a>`;
+  $("#nav").innerHTML=NAV_GROUPS.map(([g,ks])=>(g?`<div class="navgrp">${esc(g)}</div>`:"")+ks.filter(k=>VIEWS.some(v=>v[0]===k)).map(link).join("")).join("")+(S.admin?`<a href="#admin" class="nav-admin" ${cur()==="admin"?'aria-current="page"':""}><span>لوحة المشرف</span></a>`:"");
   const ab=$("#adminBtn");if(ab&&supaOn()){ab.hidden=false;ab.innerHTML=S.user?`<span style="display:block;font-size:11px;opacity:.75">${S.admin?"مشرف":S.role?"عضو فريق":"غير مضاف للفريق"}</span><span dir="ltr">${esc(uName(S.user))}</span> · خروج`:"تسجيل الدخول للتعديل"}
   else if(ab){ab.hidden=S.mode!=="local"&&!S.admin;ab.textContent=S.admin?(S.mode==="local"?"خروج من وضع المشرف":"وضع المشرف مفعّل"):"دخول المشرف"}}
 
@@ -798,8 +805,10 @@ function vOverview(){
     ...S.ops.filter(o=>o.date===nextWorkDay(t)&&!isReady(o)&&o.status!=="OnHold").map(o=>({o,bad:false,msg:`يوم العمل التالي: الجاهزية ${readyN(o)}/${CHECKS.length}`})),
     ...S.ops.filter(openReport).map(o=>({o,bad:false,msg:`زيارة ${o.date} لم تُغلق بتقرير`}))];
   const ben=today.reduce((a,o)=>a+(+(rep(o).scr??rep(o).ben)||0),0);
-  return topbar("overview","نظرة عامة","متابعة زيارات فرق الصحة والتغذية إلى المخيمات ومراكز الإيواء.")+`
+  return topbar("overview","نظرة عامة","متابعة قسم التغذية في العيادات السبع: الإنجاز الشهري، المخزون، الكوادر، وعمليات Outreach.")+`
   ${achvRings()}
+  ${stockMini()}
+  <div class="sechead"><h2>عمليات Outreach</h2><a class="linkbtn" href="#ready">التنسيق والجاهزية ←</a></div>
   <div class="kpis">
     <div class="kpi"><span>عمليات اليوم</span><b>${N(today.length)}</b><small>مخطط لها</small></div>
     <div class="kpi good"><span>فرق في الميدان</span><b>${N(today.filter(o=>ACTIVE.includes(o.status)).length)}</b><small>غادرت أو في الموقع</small></div>
@@ -944,6 +953,13 @@ function vAchv(){
   return topbar("achv","إنجازات العيادات","الأرقام الشهرية لكل عيادة من الجدول المعتمد، ونسبة الإنجاز من الهدف الشهري الإجمالي.")+`
   <div class="filters">${achvMonthSelect(m)}${has&&!ed?`<button class="btn sm" data-act="csv-achv">تصدير CSV</button>`:""}${S.admin&&!ed&&canWrite()?`<button class="btn sm ${has?"":"primary"}" data-act="achv-edit" data-m="${m}">${has?"تعديل البيانات":"إدخال بيانات الشهر"}</button>`:""}</div>
   <section class="panel"><div class="panel-h"><div><h2>${monthLabel(m)}</h2><p>الإجمالي = BSFP + TSFP، لأن BSFP يشمل U5 وPLW، فلا يُحسب أحد مرتين</p></div></div>${body}</section>`}
+function stockMini(){
+  const st=stockState(),any=S.stock.length;
+  const tot=i=>CLINICS.reduce((a,c)=>a+(st.bal[c.id+"|"+i]||0),0);
+  const low=i=>CLINICS.filter(c=>{const v=st.bal[c.id+"|"+i];return v!=null&&v<=0}).length;
+  return `<section class="panel"><div class="panel-h"><div><h2>المخزون الحالي</h2><p>مجموع العيادات السبع بالكرتونة</p></div><a class="linkbtn" href="#stock">المخزون حسب العيادة ←</a></div>
+    ${any?`<div class="kpis flat">${ITEMS.map(i=>{const has=CLINICS.some(c=>st.bal[c.id+"|"+i]!=null);return `<div class="kpi ${low(i)?"alert":""}"><span dir="ltr" style="text-align:right">${esc(i)}</span><b>${has?qtyTxt(tot(i)):"—"}</b><small>${!has?"لم يُسجَّل جرد":low(i)?low(i)+" عيادة رصيدها صفر":"كرتونة"}</small></div>`}).join("")}</div>`
+      :`<div class="empty" style="padding:16px">لم يُسجَّل أي جرد بعد. ابدأ بتسجيل جرد لكل عيادة من صفحة <a class="linkbtn" href="#stock">مخزون العيادات</a>.</div>`}</section>`}
 function achvRings(){
   const m=achvLatest();
   if(!m)return `<section class="panel"><div class="panel-h"><h2>إنجاز العيادات</h2><a class="linkbtn" href="#achv">صفحة الإنجازات ←</a></div><div class="empty" style="padding:18px">لا يوجد تقرير شهري بعد.</div></section>`;
@@ -1236,7 +1252,7 @@ async function drawSheet(o){
   x.fillStyle="#ffffff";x.fillRect(0,0,W,H);
   x.fillStyle=C.navy;x.fillRect(0,0,W,230);x.fillStyle=C.teal;x.fillRect(0,230,W,10);
   txt("بطاقة زيارة ميدانية",R,112,`600 58px ${DS}`,"#ffffff");
-  txt(`${T("siteName")} · الصحة والتغذية`,R,170,`400 28px ${AR}`,C.pale);
+  txt(`عمليات Outreach · الصحة والتغذية`,R,170,`400 28px ${AR}`,C.pale);
   txt(o.code,M,112,`500 46px ${MO}`,"#ffffff","left","ltr");
   const pill={Delayed:[C.yellow,"#000000"],OnHold:[C.red,"#ffffff"]}[o.status]||["#ffffff",C.navy];
   x.font=`600 24px ${AR}`;const sw=x.measureText(ST[o.status]||o.status).width+48;box(M,142,sw,48,pill[0],null,24);txt(ST[o.status]||o.status,M+sw/2,175,`600 24px ${AR}`,pill[1],"center");
@@ -1270,7 +1286,7 @@ async function drawSheet(o){
   [[team.some(t=>t.id===o.leader)?"Focal Point":"عن الفريق",R],["مدير العيادة",R-sw2-60]].forEach(([l,xr])=>{txt(l,xr,fy,`400 22px ${AR}`,C.muted);x.fillStyle=C.ink;x.fillRect(xr-sw2,fy+70,sw2,2)});
   const pb=T("preparedBy");if(pb)txt(pb,R,H-96,`500 23px ${AR}`,C.navy);
   x.fillStyle=C.navy;x.fillRect(0,H-72,W,72);
-  txt(`أُعدّت في ${iso(new Date())} الساعة ${nowHM()} · ${T("siteName")}`,R,H-27,`400 21px ${AR}`,C.pale);
+  txt(`أُعدّت في ${iso(new Date())} الساعة ${nowHM()} · إدارة التغذية · عمليات Outreach`,R,H-27,`400 21px ${AR}`,C.pale);
   txt(`${cl.en} → ${pt.en||""}`,M,H-27,`400 20px ${AR}`,C.pale,"left","ltr");
   return c}
 async function shareWhatsApp(cv,op,base){
