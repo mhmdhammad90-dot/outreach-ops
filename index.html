@@ -400,7 +400,7 @@ const clinic=id=>CLINICS.find(c=>c.id===id)||{ar:"—",c:"--muted"};
 const point=id=>POINTS.find(p=>p.id===id)||{ar:"—"};
 
 /* ---------- state ---------- */
-const S={ops:[],staff:[],stock:[],achv:{},ready:{ops:false,staff:false},mode:"loading",readOnly:false,admin:false,config:{labels:{},clinics:[],points:[],adminHash:null},
+const S={ops:[],staff:[],stock:[],achv:{},ssum:{},ready:{ops:false,staff:false},mode:"loading",readOnly:false,admin:false,config:{labels:{},clinics:[],points:[],adminHash:null},
   f:{clinic:"",status:"",service:"",range:"today",q:"",ptType:"",ptClinic:"",stClinic:"",stRole:"",weekOffset:0,weekClinic:""},editStaff:null};
 let db=null;
 const $=s=>document.querySelector(s);
@@ -422,8 +422,8 @@ function errMsg(e){
 
 /* ---------- data layer ---------- */
 const LS="outreach-local-v1";
-function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||"{}");S.ops=d.ops||[];S.staff=d.staff||[];S.stock=d.stock||[];S.achv=d.achv||{}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({ops:S.ops,staff:S.staff,stock:S.stock,achv:S.achv}))}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||"{}");S.ops=d.ops||[];S.staff=d.staff||[];S.stock=d.stock||[];S.achv=d.achv||{};S.ssum=d.ssum||{}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({ops:S.ops,staff:S.staff,stock:S.stock,achv:S.achv,ssum:S.ssum}))}catch(e){}}
 async function put(col,id,data){
   if(supaOn()){const {error}=await sb.from("records").upsert({collection:col,id,data:JSON.parse(JSON.stringify(data)),updated_at:new Date().toISOString()});if(error){toast(supaErr(error));return false}supaApply({collection:col,id,data},false);render();return true}
   if(db){try{await db.collection(col).doc(id).set(data);return true}catch(e){toast(errMsg(e));render();return false}}
@@ -439,7 +439,7 @@ let sb=null;
 const supaOn=()=>!!sb;
 function loadSupaLib(){return window.supabase?Promise.resolve(window.supabase):new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";s.onload=()=>window.supabase?res(window.supabase):rej();s.onerror=rej;document.head.appendChild(s)})}
 function supaApply(row,deleted){
-  if(row.collection==="settings"){if(String(row.id).startsWith("achv-")){const m=String(row.id).slice(5);if(deleted)delete S.achv[m];else S.achv[m]=(row.data||{}).rows||{};return}if(row.id==="config"){S.config=normalizeConfig(deleted?null:{...row.data,adminHash:null});applyConfig()}return}
+  if(row.collection==="settings"){if(String(row.id).startsWith("ssum-")){const m=String(row.id).slice(5);if(deleted)delete S.ssum[m];else S.ssum[m]=(row.data||{}).rows||{};return}if(String(row.id).startsWith("achv-")){const m=String(row.id).slice(5);if(deleted)delete S.achv[m];else S.achv[m]=(row.data||{}).rows||{};return}if(row.id==="config"){S.config=normalizeConfig(deleted?null:{...row.data,adminHash:null});applyConfig()}return}
   const col=row.collection;if(!S[col])return;
   S[col]=S[col].filter(x=>x.id!==row.id);if(!deleted)S[col].push({id:row.id,...row.data})}
 async function supaRole(){
@@ -452,7 +452,7 @@ async function supaBoot(){
   const lib=await loadSupaLib();sb=lib.createClient(SUPA.url,SUPA.key,{auth:{persistSession:true,detectSessionInUrl:true}});
   S.mode="supa";setLive();
   const load=async()=>{const {data,error}=await sb.from("records").select("collection,id,data");if(error)throw error;S.ops=[];S.staff=[];S.stock=[];let cfg=null;
-    S.achv={};for(const r of data){if(r.collection==="settings"&&String(r.id).startsWith("achv-"))S.achv[String(r.id).slice(5)]=(r.data||{}).rows||{};else if(r.collection==="settings"&&r.id==="config")cfg=r.data;else if(S[r.collection])S[r.collection].push({id:r.id,...r.data})}
+    S.achv={};S.ssum={};for(const r of data){if(r.collection==="settings"&&String(r.id).startsWith("ssum-"))S.ssum[String(r.id).slice(5)]=(r.data||{}).rows||{};else if(r.collection==="settings"&&String(r.id).startsWith("achv-"))S.achv[String(r.id).slice(5)]=(r.data||{}).rows||{};else if(r.collection==="settings"&&r.id==="config")cfg=r.data;else if(S[r.collection])S[r.collection].push({id:r.id,...r.data})}
     S.config=normalizeConfig(cfg);applyConfig();S.ready.ops=S.ready.staff=true};
   try{await load()}catch(e){S.mode="supa-err";S.ready.ops=S.ready.staff=true;setLive();render();return}
   sb.channel("records-live").on("postgres_changes",{event:"*",schema:"public",table:"records"},p=>{if(p.eventType==="DELETE")supaApply(p.old,true);else supaApply(p.new,false);render()})
@@ -703,7 +703,39 @@ const rep=o=>o.report||{};
 /* ---------- views ---------- */
 
 /* ---------- clinic stock (cartons) ---------- */
-const ITEMS=["MQ","LQ","RUCF","HEB 100g","HEB 50g"];
+const ITEMS=["LNS-MQ","HEB 100g","LNS-LQ / RUSF"];
+
+/* ---------- monthly WFP commodity summary for the whole department (admin) ---------- */
+const d2=x=>x==null||x===""?null:Math.round(+x*100)/100;
+const qty2=x=>x==null?"—":(+x).toLocaleString("en-US",{maximumFractionDigits:2});
+const ssLatest=()=>{const ks=Object.keys(S.ssum||{}).filter(k=>Object.keys(S.ssum[k]||{}).length).sort();return ks[ks.length-1]||null};
+const ssSel=()=>S.ssEdit||S.f.ssM||ssLatest()||curMonth();
+const prevMonth=m=>{const [y,mo]=m.split("-").map(Number);const d=new Date(y,mo-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const ssClosing=r=>r?(r.closing!=null&&r.closing!==""?+r.closing:(r.total!=null&&r.dist!=null?+r.total-+r.dist:null)):null;
+function ssPanel(){
+  const m=ssSel(),rows=(S.ssum||{})[m]||{},has=Object.keys(rows).length,ed=S.ssEdit===m&&S.admin,pv=(S.ssum||{})[prevMonth(m)]||{};
+  const ms=[...new Set([curMonth(),m,...Object.keys(S.ssum||{})])].sort().reverse();
+  const head=`<thead><tr><th>الصنف</th><th class="c">الإجمالي المتاح</th><th class="c">الموزَّع</th><th class="c">الرصيد الختامي</th><th class="c">نسبة التوزيع</th></tr></thead>`;
+  let body;
+  if(ed)body=`<form id="ssForm"><div class="tbl-wrap"><table class="stocktbl">${head}<tbody>${ITEMS.map(i=>{const r=rows[i]||{},op=ssClosing(pv[i]);return `<tr><td dir="ltr" style="text-align:right"><b>${esc(i)}</b>${op!=null?`<span class="sub" dir="rtl">افتتاحي من ${monthLabel(prevMonth(m))}: ${qty2(op)}</span>`:""}</td>
+      <td class="c"><input class="achin" type="number" min="0" step="any" data-si="${esc(i)}" data-sk="total" value="${r.total??""}" aria-label="${esc(i)} الإجمالي"></td>
+      <td class="c"><input class="achin" type="number" min="0" step="any" data-si="${esc(i)}" data-sk="dist" value="${r.dist??""}" aria-label="${esc(i)} الموزع"></td>
+      <td class="c muted">تلقائي</td><td class="c muted">تلقائي</td></tr>`}).join("")}</tbody></table></div>
+    <div class="panel-b filters" style="justify-content:space-between"><span class="meta">الرصيد الختامي = الإجمالي المتاح − الموزَّع، ويصبح رصيداً افتتاحياً للشهر التالي.</span><div class="filters"><button type="button" class="btn" data-act="ss-cancel">إلغاء</button><button class="btn primary">حفظ ${monthLabel(m)}</button></div></div></form>`;
+  else if(has)body=`<div class="tbl-wrap"><table class="stocktbl">${head}<tbody>${ITEMS.map(i=>{const r=rows[i];if(!r)return `<tr><td dir="ltr" style="text-align:right"><b>${esc(i)}</b></td><td class="c muted" colspan="4">لا بيانات</td></tr>`;const c=ssClosing(r),p=r.total?+r.dist/+r.total*100:null;
+      return `<tr><td dir="ltr" style="text-align:right"><b>${esc(i)}</b></td><td class="c num">${qty2(d2(r.total))}</td><td class="c num">${qty2(d2(r.dist))}</td><td class="c"><b class="num ${c<0?"neg":""}">${qty2(d2(c))}</b></td><td class="c" dir="ltr">${p==null?"—":Math.round(p*10)/10+"%"}</td></tr>`}).join("")}</tbody></table></div>`;
+  else body=`<div class="empty" style="padding:16px"><b>لا يوجد ملخص لشهر ${monthLabel(m)}</b>${S.admin?"اضغط «إدخال الملخص» وانقل الأرقام من جدول التوزيع الشهري.":"يظهر هنا بعد أن يُدخله المشرف."}</div>`;
+  return `<section class="panel"><div class="panel-h"><div><h2>ملخص التوزيع الشهري · دعم WFP</h2><p>مجموع القسم بالكرتونة: المتاح والموزَّع والرصيد الختامي</p></div>
+    <div class="filters"><select data-f="ssM" aria-label="الشهر">${ms.map(x=>`<option value="${x}" ${x===m?"selected":""}>${monthLabel(x)}${(S.ssum||{})[x]&&Object.keys(S.ssum[x]).length?"":" (بدون بيانات)"}</option>`).join("")}</select>
+    ${S.admin&&!ed&&canWrite()?`<button class="btn sm ${has?"":"primary"}" data-act="ss-edit" data-m="${m}">${has?"تعديل":"إدخال الملخص"}</button>`:""}</div></div>${body}</section>`}
+async function ssSave(){
+  const m=S.ssEdit,rows={};
+  document.querySelectorAll("#ssForm [data-si]").forEach(x=>{if(x.value!==""){(rows[x.dataset.si]=rows[x.dataset.si]||{})[x.dataset.sk]=+x.value}});
+  for(const i in rows){const r=rows[i];if(r.total!=null&&r.dist!=null)r.closing=Math.round((r.total-r.dist)*1e6)/1e6;if(r.dist>r.total){toast(`الموزَّع من ${i} أكبر من المتاح. راجع الأرقام.`);return}}
+  const data={month:m,rows,unit:"carton",updatedAt:new Date().toISOString(),by:S.user?uName(S.user):""};
+  if(supaOn()){const {error}=await sb.from("records").upsert({collection:"settings",id:"ssum-"+m,data,updated_at:new Date().toISOString()});if(error){toast(supaErr(error));return}}
+  S.ssum[m]=rows;S.ssEdit=null;S.f.ssM=m;if(!supaOn())saveLocal();toast("حُفظ ملخص "+monthLabel(m));render()}
+
 const MOVES=[["in","استلام"],["out","صرف"],["count","جرد"]];
 const MV=Object.fromEntries(MOVES);
 const stockSorted=()=>[...S.stock].sort((a,b)=>(a.date+(a.createdAt||"")).localeCompare(b.date+(b.createdAt||"")));
@@ -721,6 +753,7 @@ function vStock(){
   const log=stockSorted().reverse().filter(m=>(!f.stkClinic||m.clinic===f.stkClinic)&&(!f.stkItem||m.item===f.stkItem)&&(!fm||String(m.date).startsWith(fm)));
   const months=[...new Set(S.stock.map(m=>String(m.date||"").slice(0,7)).filter(Boolean))].sort().reverse();
   return topbar("stock","مخزون العيادات","الرصيد بالكرتونة لكل صنف في كل عيادة. يتحدث تلقائياً مع كل استلام أو صرف أو جرد.")+`
+  ${ssPanel()}
   <section class="panel"><div class="panel-h"><div><h2>الرصيد الحالي (كرتونة)</h2><p>اضغط على أي رقم لتسجيل حركة لهذا الصنف في هذه العيادة</p></div><button class="btn sm" data-act="csv-stock">تصدير الأرصدة CSV</button></div>
     <div class="tbl-wrap"><table class="stocktbl"><thead><tr><th>العيادة</th>${ITEMS.map(i=>`<th class="c" dir="ltr">${esc(i)}</th>`).join("")}<th>آخر حركة</th></tr></thead><tbody>
     ${CLINICS.map(c=>`<tr><td>${clin(c.id)}</td>${ITEMS.map(i=>`<td class="c"><button class="cellbtn" data-act="stk-pick" data-clinic="${c.id}" data-item="${esc(i)}" ${canWrite()?"":"disabled"}>${cell(c.id,i)}</button></td>`).join("")}<td class="mono muted">${esc(st.last[c.id]||"—")}</td></tr>`).join("")}
@@ -957,8 +990,9 @@ function stockMini(){
   const st=stockState(),any=S.stock.length;
   const tot=i=>CLINICS.reduce((a,c)=>a+(st.bal[c.id+"|"+i]||0),0);
   const low=i=>CLINICS.filter(c=>{const v=st.bal[c.id+"|"+i];return v!=null&&v<=0}).length;
-  return `<section class="panel"><div class="panel-h"><div><h2>المخزون الحالي</h2><p>مجموع العيادات السبع بالكرتونة</p></div><a class="linkbtn" href="#stock">المخزون حسب العيادة ←</a></div>
+  return `<section class="panel"><div class="panel-h"><div><h2>المخزون الحالي</h2><p>${any?"مجموع العيادات السبع بالكرتونة":"آخر ملخص شهري للقسم بالكرتونة"}</p></div><a class="linkbtn" href="#stock">المخزون حسب العيادة ←</a></div>
     ${any?`<div class="kpis flat">${ITEMS.map(i=>{const has=CLINICS.some(c=>st.bal[c.id+"|"+i]!=null);return `<div class="kpi ${low(i)?"alert":""}"><span dir="ltr" style="text-align:right">${esc(i)}</span><b>${has?qtyTxt(tot(i)):"—"}</b><small>${!has?"لم يُسجَّل جرد":low(i)?low(i)+" عيادة رصيدها صفر":"كرتونة"}</small></div>`}).join("")}</div>`
+      :ssLatest()?`<div class="kpis flat">${ITEMS.map(i=>{const r=S.ssum[ssLatest()][i],c=ssClosing(r);return `<div class="kpi"><span dir="ltr" style="text-align:right">${esc(i)}</span><b>${qty2(d2(c))}</b><small>${c==null?"لا بيانات":"الرصيد الختامي · "+monthLabel(ssLatest())}</small></div>`}).join("")}</div>`
       :`<div class="empty" style="padding:16px">لم يُسجَّل أي جرد بعد. ابدأ بتسجيل جرد لكل عيادة من صفحة <a class="linkbtn" href="#stock">مخزون العيادات</a>.</div>`}</section>`}
 function achvRings(){
   const m=achvLatest();
@@ -1362,6 +1396,8 @@ document.addEventListener("click",async e=>{
     if(act==="achv-edit"){S.achvEdit=a.dataset.m;S.f.achvM=a.dataset.m;render();document.querySelector("#achvForm input")?.focus();return}
     if(act==="achv-cancel"){S.achvEdit=null;render();return}
     if(act==="csv-achv"){exportCSV(`clinic-achievements_${achvSel()}.csv`,achvRows());return}
+    if(act==="ss-edit"){S.ssEdit=a.dataset.m;S.f.ssM=a.dataset.m;render();document.querySelector("#ssForm input")?.focus();return}
+    if(act==="ss-cancel"){S.ssEdit=null;render();return}
     if(act==="csv-stock"){exportCSV(`clinic-stock_${todayISO()}.csv`,stockBalRows());return}
     if(act==="csv-stklog"){exportCSV(`clinic-stock-log_${todayISO()}.csv`,stockLogRows());return}
     if(act==="stk-pick"){S.f.skClinic=a.dataset.clinic;S.f.skItem=a.dataset.item;render();const q=$("#sk-qty");if(q){q.scrollIntoView({block:"center"});q.focus()}stkHint();return}
@@ -1394,6 +1430,7 @@ document.addEventListener("input",e=>{if(e.target.id==="q"){S.f.q=e.target.value
 document.addEventListener("change",e=>{if(["sk-clinic","sk-item"].includes(e.target.id)){S.f.skClinic=$("#sk-clinic").value;S.f.skItem=$("#sk-item").value;stkHint()}if(e.target.id==="sk-qty")delete e.target.dataset.ok});
 document.addEventListener("input",e=>{if(e.target.id==="sk-qty")delete e.target.dataset.ok});
 document.addEventListener("submit",async e=>{
+  if(e.target.id==="ssForm"){e.preventDefault();await ssSave();return}
   if(e.target.id==="achvForm"){e.preventDefault();await achvSave();return}
   if(e.target.id==="stkForm"){e.preventDefault();await stkSubmit();return}
   if(e.target.id==="pinForm"){e.preventDefault();await pinSubmit();return}
