@@ -222,6 +222,18 @@ dialog::backdrop{background:rgba(10,20,20,.45)}
 .stkform .wide{grid-column:span 3}.stkform>.filters{grid-column:span 2;justify-content:flex-end}
 @media (max-width:820px){.stkform{grid-template-columns:1fr 1fr}.stkform .wide,.stkform>.filters{grid-column:1/-1}}
 th .sub{display:block;font-size:11.5px;color:var(--muted)}
+.rings{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;padding:16px}
+.ring{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:inherit;padding:6px 4px;border-radius:12px}
+.ring:hover{background:var(--sunk)}
+.ring:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rwrap{position:relative;width:100%;max-width:112px;aspect-ratio:1}
+.rwrap svg{width:100%;height:100%;display:block}
+.ring .rv{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-display);font-weight:600;font-size:20px;font-variant-numeric:tabular-nums}
+.ring .rv.np{font-size:15px;color:var(--muted)}
+.ring .rl{font-weight:600;font-size:13px;text-align:center;line-height:1.3;margin-top:4px}
+.ring .rs{font-size:11.5px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+@media (max-width:1100px){.rings{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:560px){.rings{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .achin{width:100%;max-width:110px;text-align:center;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px;font-variant-numeric:tabular-nums}
 .btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
 .btn.wa:hover{filter:brightness(1.08)}
@@ -570,7 +582,7 @@ const LABELS=[
  ["points.t","عنوان: النقاط","نقاط Outreach والمخيمات"],["points.s","وصف: النقاط","مخيمات النزوح ومراكز الإيواء المستهدفة بخدمات الصحة والتغذية."],
  ["staff.t","عنوان: الكوادر","الكوادر"],["staff.s","وصف: الكوادر","أضف الكوادر وحدّد عيادة كل منهم ليظهروا عند اختيار فريق أي عملية."],
  ["reports.t","عنوان: التقارير","التقارير"],["reports.s","وصف: التقارير","نتائج التقارير اليومية حسب الخطة: الفحص، الإحالات، LNS-MQ، الجلسات، والأمهات المتطوعات."],
- ["nav.overview","القائمة: نظرة عامة","نظرة عامة"],["nav.ready","القائمة: التنسيق","التنسيق والجاهزية"],["nav.ops","القائمة: العمليات","العمليات"],["nav.week","القائمة: الخطة الأسبوعية","الخطة الأسبوعية"],["nav.clinics","القائمة: العيادات","العيادات"],["nav.points","القائمة: النقاط","النقاط والمخيمات"],["nav.staff","القائمة: الكوادر","الكوادر الميدانية"],["nav.reports","القائمة: التقارير","التقارير"],["nav.stock","القائمة: المخزون","مخزون العيادات"]];
+ ["nav.overview","القائمة: نظرة عامة","نظرة عامة"],["nav.ready","القائمة: التنسيق","التنسيق والجاهزية"],["nav.ops","القائمة: العمليات","العمليات"],["nav.week","القائمة: الخطة الأسبوعية","الخطة الأسبوعية"],["nav.clinics","القائمة: العيادات","العيادات"],["nav.points","القائمة: النقاط","النقاط والمخيمات"],["nav.staff","القائمة: الكوادر","الكوادر الميدانية"],["nav.reports","القائمة: التقارير","التقارير"],["nav.stock","القائمة: المخزون","مخزون العيادات"],["nav.achv","القائمة: الإنجازات","إنجازات العيادات"]];
 const LDEF=Object.fromEntries(LABELS.map(([k,,d])=>[k,d]));
 const T=k=>{const v=(S.config.labels||{})[k];return v!=null&&String(v).trim()!==""?v:LDEF[k]};
 function normalizeConfig(c){c=c||{};let points=Array.isArray(c.points)?c.points:DEF_POINTS,clinics=Array.isArray(c.clinics)&&c.clinics.length?c.clinics:DEF_CLINICS;
@@ -743,7 +755,7 @@ async function stkSubmit(){
 const stockBalRows=()=>{const st=stockState();return [["العيادة",...ITEMS],...CLINICS.map(c=>[c.ar,...ITEMS.map(i=>st.bal[c.id+"|"+i]??"")])]};
 const stockLogRows=()=>{const st=stockState();return [["التاريخ","العيادة","الصنف","الحركة","العدد (كرتونة)","الرصيد بعدها","ملاحظة","سجّلها"],...stockSorted().map(m=>[m.date,clinic(m.clinic).ar,m.item,MV[m.type]||m.type,m.qty,st.after[m.id],m.note||"",m.by||""])]};
 
-const VIEWS=[["overview","نظرة عامة"],["ready","التنسيق والجاهزية"],["ops","العمليات"],["week","الخطة الأسبوعية"],["clinics","العيادات"],["points","النقاط والمخيمات"],["staff","الكوادر الميدانية"],["stock","مخزون العيادات"],["reports","التقارير"]];
+const VIEWS=[["overview","نظرة عامة"],["ready","التنسيق والجاهزية"],["ops","العمليات"],["week","الخطة الأسبوعية"],["clinics","العيادات"],["points","النقاط والمخيمات"],["staff","الكوادر الميدانية"],["achv","إنجازات العيادات"],["stock","مخزون العيادات"],["reports","التقارير"]];
 const cur=()=>{const h=location.hash.slice(1);return h==="admin"||VIEWS.some(v=>v[0]===h)?h:"overview"};
 function renderNav(){
   const counts={ops:S.ops.length,clinics:CLINICS.length,points:POINTS.length,staff:S.staff.length};
@@ -787,6 +799,7 @@ function vOverview(){
     ...S.ops.filter(openReport).map(o=>({o,bad:false,msg:`زيارة ${o.date} لم تُغلق بتقرير`}))];
   const ben=today.reduce((a,o)=>a+(+(rep(o).scr??rep(o).ben)||0),0);
   return topbar("overview","نظرة عامة","متابعة زيارات فرق الصحة والتغذية إلى المخيمات ومراكز الإيواء.")+`
+  ${achvRings()}
   <div class="kpis">
     <div class="kpi"><span>عمليات اليوم</span><b>${N(today.length)}</b><small>مخطط لها</small></div>
     <div class="kpi good"><span>فرق في الميدان</span><b>${N(today.filter(o=>ACTIVE.includes(o.status)).length)}</b><small>غادرت أو في الموقع</small></div>
@@ -904,29 +917,50 @@ function vStaff(){
     </tbody></table></div>`}</section>`}
 
 
-/* ---------- monthly clinic achievements (entered by admin from the official monthly table) ---------- */
+/* ---------- monthly clinic achievements (own page; entered by admin from the official monthly table) ---------- */
 const ACHV=[["u5","U5","أطفال دون الخامسة"],["plw","PLW","الحوامل والمرضعات"],["bsfp","BSFP","التغذية التكميلية الشاملة"],["tsfp","TSFP","التغذية التكميلية الموجّهة"]];
-const achvMonth=()=>{if(S.achvEdit)return S.achvEdit;const m=selMonth();if(m&&((S.achv||{})[m]||m!==curMonth()))return m;const ks=Object.keys(S.achv||{}).sort();return ks[ks.length-1]||m||curMonth()};
-function achvPanel(){
-  const m=achvMonth(),rows=(S.achv||{})[m],ed=S.achvEdit===m&&S.admin;
-  const v=(c,k)=>rows&&rows[c]&&rows[c][k]!=null&&rows[c][k]!==""?+rows[c][k]:null;
-  const tot=k=>CLINICS.reduce((a,c)=>a+(v(c.id,k)||0),0);
-  const head=`<thead><tr><th>العيادة</th>${ACHV.map(([k,c,l])=>`<th class="c"><span dir="ltr">${c}</span><span class="sub" style="font-weight:400">${l}</span></th>`).join("")}</tr></thead>`;
+const achvVal=(r,k)=>r&&r[k]!=null&&r[k]!==""?+r[k]:null;
+// overall achieved = BSFP (already U5 + PLW) + TSFP, so nobody is counted twice
+const achvTotal=r=>{if(!r)return null;const b=achvVal(r,"bsfp")??((achvVal(r,"u5")!=null||achvVal(r,"plw")!=null)?(achvVal(r,"u5")||0)+(achvVal(r,"plw")||0):null),t=achvVal(r,"tsfp");return b==null&&t==null?null:(b||0)+(t||0)};
+const achvPct=r=>{const a=achvTotal(r),g=achvVal(r,"target");return a==null||!g?null:a/g*100};
+const achvLatest=()=>{const ks=Object.keys(S.achv||{}).filter(k=>Object.keys(S.achv[k]||{}).length).sort();return ks[ks.length-1]||null};
+const achvSel=()=>{if(S.achvEdit)return S.achvEdit;const m=S.f.achvM;return m||achvLatest()||curMonth()};
+const pctTxt=p=>p==null?"—":(p>=100?Math.round(p):Math.round(p*10)/10)+"%";
+function achvMonthSelect(m){const ms=[...new Set([curMonth(),m,...Object.keys(S.achv||{})])].filter(Boolean).sort().reverse();
+  return `<select data-f="achvM" aria-label="الشهر">${ms.map(x=>`<option value="${x}" ${x===m?"selected":""}>${monthLabel(x)}${(S.achv||{})[x]&&Object.keys(S.achv[x]).length?"":" (بدون بيانات)"}</option>`).join("")}</select>`}
+function vAchv(){
+  const m=achvSel(),rows=(S.achv||{})[m],has=rows&&Object.keys(rows).length,ed=S.achvEdit===m&&S.admin;
+  const r=c=>(rows||{})[c]||null;
+  const sum=k=>CLINICS.reduce((a,c)=>a+(achvVal(r(c.id),k)||0),0);
+  const totA=CLINICS.reduce((a,c)=>a+(achvTotal(r(c.id))||0),0),totG=sum("target"),withG=CLINICS.filter(c=>achvVal(r(c.id),"target")),totAG=withG.reduce((a,c)=>a+(achvTotal(r(c.id))||0),0);
+  const head=`<thead><tr><th>العيادة</th>${ACHV.map(([k,c,l])=>`<th class="c"><span dir="ltr">${c}</span><span class="sub">${l}</span></th>`).join("")}<th class="c">الإجمالي<span class="sub">BSFP + TSFP</span></th><th class="c">الهدف الشهري<span class="sub">إجمالي</span></th><th class="c">نسبة الإنجاز</th></tr></thead>`;
+  const n=x=>x==null?'<span class="muted">—</span>':`<b class="num">${N(x)}</b>`;
   let body;
-  if(ed)body=`<form id="achvForm"><div class="tbl-wrap"><table class="stocktbl">${head}<tbody>${CLINICS.map(c=>`<tr><td>${clin(c.id)}</td>${ACHV.map(([k])=>`<td class="c"><input class="achin" type="number" min="0" step="1" inputmode="numeric" data-ac="${c.id}" data-ak="${k}" value="${v(c.id,k)??""}" aria-label="${esc(c.ar)} ${k}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>
-    <div class="panel-b filters" style="justify-content:flex-end"><button type="button" class="btn" data-act="achv-cancel">إلغاء</button><button class="btn primary">حفظ أرقام ${monthLabel(m)}</button></div></form>`;
-  else if(rows)body=`<div class="tbl-wrap"><table class="stocktbl">${head}<tbody>${CLINICS.map(c=>`<tr><td>${clin(c.id)}</td>${ACHV.map(([k])=>{const x=v(c.id,k);return `<td class="c">${x==null?'<span class="muted">—</span>':`<b class="num">${N(x)}</b>`}</td>`}).join("")}</tr>`).join("")}
-    <tr class="totrow"><td><b>المجموع</b></td>${ACHV.map(([k])=>`<td class="c"><b class="num">${N(tot(k))}</b></td>`).join("")}</tr></tbody></table></div>`;
-  else body=`<div class="empty"><b>لم تُدخل إنجازات ${monthLabel(m)} بعد</b>${S.admin?"اضغط «إدخال الأرقام» وانقلها من جدول الشهر المعتمد.":"تظهر هنا بعد أن يُدخلها المشرف."}</div>`;
-  return `<section class="panel"><div class="panel-h"><div><h2>إنجازات العيادات · ${monthLabel(m)}</h2><p>الأرقام الشهرية لكل عيادة كما وردت في الجدول المعتمد</p></div>
-    <div class="filters">${rows&&!ed?`<button class="btn sm" data-act="csv-achv">تصدير CSV</button>`:""}${S.admin&&!ed&&canWrite()?`<button class="btn sm ${rows?"":"primary"}" data-act="achv-edit" data-m="${m}">${rows?"تعديل الأرقام":"إدخال الأرقام"}</button>${m!==curMonth()&&!(S.achv||{})[curMonth()]?`<button class="btn sm" data-act="achv-edit" data-m="${curMonth()}">إدخال أرقام ${monthLabel(curMonth())}</button>`:""}`:""}</div></div>${body}</section>`}
+  if(ed)body=`<form id="achvForm"><div class="tbl-wrap"><table class="stocktbl">${head}<tbody>${CLINICS.map(c=>`<tr><td>${clin(c.id)}</td>${[...ACHV.map(a=>a[0]),"total","target"].map(k=>k==="total"?`<td class="c muted">تلقائي</td>`:`<td class="c"><input class="achin" type="number" min="0" step="1" inputmode="numeric" data-ac="${c.id}" data-ak="${k}" value="${achvVal(r(c.id),k)??""}" aria-label="${esc(c.ar)} ${k}"></td>`).join("")}<td class="c muted">تلقائي</td></tr>`).join("")}</tbody></table></div>
+    <div class="panel-b filters" style="justify-content:space-between"><span class="meta">اترك الهدف فارغاً إن لم يكن معروفاً. النسبة تُحسب فقط للعيادات التي لها هدف.</span><div class="filters"><button type="button" class="btn" data-act="achv-cancel">إلغاء</button><button class="btn primary">حفظ ${monthLabel(m)}</button></div></div></form>`;
+  else if(has)body=`<div class="tbl-wrap"><table class="stocktbl">${head}<tbody>${CLINICS.map(c=>{const p=achvPct(r(c.id));return `<tr><td>${clin(c.id)}</td>${ACHV.map(([k])=>`<td class="c">${n(achvVal(r(c.id),k))}</td>`).join("")}<td class="c">${n(achvTotal(r(c.id)))}</td><td class="c">${n(achvVal(r(c.id),"target"))}</td><td class="c">${p==null?'<span class="muted">لا يوجد هدف</span>':`<span class="chip ${p>=100?"s-Completed":p>=80?"s-Ready":"s-Delayed"}" dir="ltr">${pctTxt(p)}</span>`}</td></tr>`}).join("")}
+    <tr class="totrow"><td><b>المجموع</b></td>${ACHV.map(([k])=>`<td class="c"><b class="num">${N(sum(k))}</b></td>`).join("")}<td class="c"><b class="num">${N(totA)}</b></td><td class="c"><b class="num">${totG?N(totG):"—"}</b></td><td class="c"><b dir="ltr">${totG?pctTxt(totAG/totG*100):"—"}</b>${totG&&withG.length<CLINICS.length?`<span class="sub">لـ${withG.length} عيادات لها هدف</span>`:""}</td></tr></tbody></table></div>`;
+  else body=`<div class="empty"><b>لا توجد بيانات لشهر ${monthLabel(m)}</b>${S.admin?"اضغط «إدخال بيانات الشهر» وانقل الأرقام من الجدول الشهري المعتمد.":"تظهر هنا بعد أن يُدخلها المشرف."}</div>`;
+  return topbar("achv","إنجازات العيادات","الأرقام الشهرية لكل عيادة من الجدول المعتمد، ونسبة الإنجاز من الهدف الشهري الإجمالي.")+`
+  <div class="filters">${achvMonthSelect(m)}${has&&!ed?`<button class="btn sm" data-act="csv-achv">تصدير CSV</button>`:""}${S.admin&&!ed&&canWrite()?`<button class="btn sm ${has?"":"primary"}" data-act="achv-edit" data-m="${m}">${has?"تعديل البيانات":"إدخال بيانات الشهر"}</button>`:""}</div>
+  <section class="panel"><div class="panel-h"><div><h2>${monthLabel(m)}</h2><p>الإجمالي = BSFP + TSFP، لأن BSFP يشمل U5 وPLW، فلا يُحسب أحد مرتين</p></div></div>${body}</section>`}
+function achvRings(){
+  const m=achvLatest();
+  if(!m)return `<section class="panel"><div class="panel-h"><h2>إنجاز العيادات</h2><a class="linkbtn" href="#achv">صفحة الإنجازات ←</a></div><div class="empty" style="padding:18px">لا يوجد تقرير شهري بعد.</div></section>`;
+  const rows=S.achv[m],R=2*Math.PI*42;
+  const ring=c=>{const r=rows[c.id],p=achvPct(r),tot=achvTotal(r),fill=p==null?0:Math.min(p,100)/100;
+    return `<a class="ring" href="#achv" style="--cc:${cv(c.c)}" title="${esc(c.ar)}"><span class="rwrap"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--sunk)" stroke-width="9"/>${p==null?"":`<circle cx="50" cy="50" r="42" fill="none" stroke="var(--cc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(fill*R).toFixed(1)} ${R.toFixed(1)}" transform="rotate(-90 50 50)"/>`}</svg>
+      <span class="rv ${p==null?"np":""}" dir="ltr">${p==null?(tot==null?"—":N(tot)):pctTxt(p)}</span></span><span class="rl">${esc(c.ar)}</span><span class="rs">${p==null?(tot==null?"لا بيانات":"لا يوجد هدف"):N(tot)+" من "+N(achvVal(r,"target"))}</span></a>`};
+  return `<section class="panel"><div class="panel-h"><div><h2>إنجاز العيادات · ${monthLabel(m)}</h2><p>حسب أحدث تقرير شهري: الإجمالي المنجز من الهدف الشهري</p></div><a class="linkbtn" href="#achv">التفاصيل ←</a></div>
+    <div class="rings">${CLINICS.map(ring).join("")}</div></section>`}
 async function achvSave(){
   const m=S.achvEdit,rows={};
   document.querySelectorAll("#achvForm [data-ac]").forEach(i=>{const c=i.dataset.ac,k=i.dataset.ak;if(i.value!==""){(rows[c]=rows[c]||{})[k]=Math.max(0,parseInt(i.value,10)||0)}});
+  const prev=((S.achvMeta||{})[m])||{};
   const data={month:m,rows,updatedAt:new Date().toISOString(),by:S.user?uName(S.user):""};
   if(supaOn()){const {error}=await sb.from("records").upsert({collection:"settings",id:"achv-"+m,data,updated_at:new Date().toISOString()});if(error){toast(supaErr(error));return}}
-  S.achv[m]=rows;S.achvEdit=null;if(!supaOn())saveLocal();toast("حُفظت إنجازات "+monthLabel(m));render()}
-const achvRows=()=>{const m=achvMonth(),r=(S.achv||{})[m]||{};return [["العيادة",...ACHV.map(a=>a[1])],...CLINICS.map(c=>[c.ar,...ACHV.map(([k])=>(r[c.id]||{})[k]??"")])]};
+  S.achv[m]=rows;S.achvEdit=null;S.f.achvM=m;if(!supaOn())saveLocal();toast("حُفظت بيانات "+monthLabel(m));render()}
+const achvRows=()=>{const m=achvSel(),r=(S.achv||{})[m]||{};return [["العيادة",...ACHV.map(a=>a[1]),"الإجمالي (BSFP+TSFP)","الهدف الشهري","نسبة الإنجاز %"],...CLINICS.map(c=>{const x=r[c.id]||{},p=achvPct(x);return [c.ar,...ACHV.map(([k])=>x[k]??""),achvTotal(x)??"",x.target??"",p==null?"":Math.round(p*10)/10]})]};
 
 function vReports(){
   const ops=S.ops.filter(inMonth),done=ops.filter(o=>o.status==="Completed");
@@ -937,7 +971,7 @@ function vReports(){
   const top=[...POINTS].map(p=>({...p,v:p.visits+done.filter(o=>o.point===p.id).length})).sort((a,b)=>b.v-a.v).slice(0,5);
   return topbar("reports","التقارير","نتائج الزيارات: الاستشارات الطبية، فحوصات MUAC، وحالات سوء التغذية.")+`
   <div class="filters">${monthSelect()}<span class="meta">${selMonth()?"تقارير "+monthLabel(selMonth()):"كل الأشهر"}</span></div>
-  ${achvPanel()}
+
   <div class="kpis">
     <div class="kpi"><span>عمليات ${selMonth()?"الشهر":"كل الأشهر"}</span><b>${N(ops.length)}</b><small>نسبة الإنجاز ${pct}%</small></div>
     <div class="kpi"><span>فُحصوا (MUAC)</span><b>${N(sum("scr"))}</b><small>من التقارير اليومية</small></div>
@@ -1061,7 +1095,7 @@ async function importPlan(btn){
   toast(`أُدرجت ${rows.length} زيارة من خطة نوفمبر`);location.hash="ready"}
 
 const _afterRender=()=>{if(cur()==="stock")stkHint()};
-const RENDER={stock:vStock,admin:vAdmin,overview:vOverview,ready:vReady,ops:vOps,week:vWeek,clinics:vClinics,points:vPoints,staff:vStaff,reports:vReports};
+const RENDER={achv:vAchv,stock:vStock,admin:vAdmin,overview:vOverview,ready:vReady,ops:vOps,week:vWeek,clinics:vClinics,points:vPoints,staff:vStaff,reports:vReports};
 function render(){
   const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;
   renderNav();$("#view").innerHTML=RENDER[cur()]();
@@ -1309,9 +1343,9 @@ document.addEventListener("click",async e=>{
     if(act==="ent-ask"){S.confirmEnt=a.dataset.kind+":"+a.dataset.id;render()}
     if(act==="ent-del")deleteEntity(a.dataset.kind,a.dataset.id);
     if(act==="backup"){const data=JSON.stringify({app:"outreach-ops",exportedAt:new Date().toISOString(),ops:S.ops,staff:S.staff,config:S.config},null,2);saveFile(`outreach-backup_${todayISO()}.json`,new Blob([data],{type:"application/json"}))}
-    if(act==="achv-edit"){S.achvEdit=a.dataset.m;render();document.querySelector("#achvForm input")?.focus();return}
+    if(act==="achv-edit"){S.achvEdit=a.dataset.m;S.f.achvM=a.dataset.m;render();document.querySelector("#achvForm input")?.focus();return}
     if(act==="achv-cancel"){S.achvEdit=null;render();return}
-    if(act==="csv-achv"){exportCSV(`clinic-achievements_${achvMonth()}.csv`,achvRows());return}
+    if(act==="csv-achv"){exportCSV(`clinic-achievements_${achvSel()}.csv`,achvRows());return}
     if(act==="csv-stock"){exportCSV(`clinic-stock_${todayISO()}.csv`,stockBalRows());return}
     if(act==="csv-stklog"){exportCSV(`clinic-stock-log_${todayISO()}.csv`,stockLogRows());return}
     if(act==="stk-pick"){S.f.skClinic=a.dataset.clinic;S.f.skItem=a.dataset.item;render();const q=$("#sk-qty");if(q){q.scrollIntoView({block:"center"});q.focus()}stkHint();return}
