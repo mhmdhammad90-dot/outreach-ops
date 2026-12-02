@@ -150,11 +150,8 @@ footer{max-width:980px;margin:6px auto 0;padding:0 16px;font-size:11.5px;color:v
 
   <div class="card" style="margin-top:14px">
     <h2><span class="dot"></span>بيانات الطفل والقياسات</h2>
-    <div class="row">
-      <div class="field"><label for="cid">رقم / اسم الطفل (اختياري)</label><input id="cid" type="text" placeholder="ID"></div>
-      <div class="field"><span class="lbl">الجنس</span>
-        <div class="seg sex" id="sex"><button type="button" data-v="M">ذكر</button><button type="button" data-v="F">أنثى</button></div>
-      </div>
+    <div class="field"><span class="lbl">الجنس</span>
+      <div class="seg sex" id="sex"><button type="button" data-v="M">ذكر</button><button type="button" data-v="F">أنثى</button></div>
     </div>
 
     <div class="field"><span class="lbl">العمر</span>
@@ -406,7 +403,7 @@ const Z = (() => {
   // storage (guarded)
   function load(){ let v; try{ v=localStorage.getItem(KEY) }catch(e){ canStore=false; return mem }
     if(!canStore) return mem; if(!v) return [];
-    try{ const p=JSON.parse(v); return Array.isArray(p)?p:[] }catch(e){ try{ localStorage.setItem(KEY+'_corrupt_'+Date.now(), v); localStorage.removeItem(KEY) }catch(_){} return [] } }
+    try{ const p=JSON.parse(v); return Array.isArray(p)?p.map(x=>{ if(x&&'id' in x){ const {id,...rest}=x; return rest } return x }):[] }catch(e){ try{ localStorage.setItem(KEY+'_corrupt_'+Date.now(), v); localStorage.removeItem(KEY) }catch(_){} return [] } }
   function store(list){ mem=list; try{ localStorage.setItem(KEY, JSON.stringify(list)); return true }catch(e){ canStore=false; return false } }
   function loadSess(){ try{ return JSON.parse(localStorage.getItem(SKEY)||'{}') }catch(e){ return {} } }
   function saveSess(){ try{ localStorage.setItem(SKEY, JSON.stringify({site:$('site').value, team:$('team').value})) }catch(e){} }
@@ -573,8 +570,8 @@ const Z = (() => {
     $('sT').textContent=t; $('sS').textContent=cnt('SAM'); $('sM').textContent=cnt('MAM'); $('sN').textContent=cnt('normal');
     if (!t){ $('rec').innerHTML='<tr><td class="empty" style="white-space:normal">لا توجد قياسات محفوظة بعد.</td></tr>'; }
     else {
-      $('rec').innerHTML='<tr><th class="hm">التاريخ</th><th>الطفل</th><th class="hm">الجنس</th><th class="hm">العمر (ش)</th><th class="hm">الوزن</th><th class="hm">الطول</th><th class="hm">MUAC</th><th class="hw">WHZ</th><th class="hm">HAZ</th><th class="hm">WAZ</th><th>التصنيف</th><th></th></tr>'+
-        list.slice().reverse().map(x=>'<tr><td class="n hm">'+escH(x.date)+'</td><td>'+(escH(x.id)||'—')+'</td><td class="hm">'+(x.sex==='M'?'ذكر':'أنثى')+'</td><td class="n hm">'+(x.ageMonths??'—')+'</td><td class="n hm">'+(x.weight??'—')+'</td><td class="n hm">'+(x.height??'—')+'</td><td class="n hm">'+(x.muac??'—')+'</td><td class="n hw">'+f2(x.whz)+'</td><td class="n hm">'+f2(x.haz)+'</td><td class="n hm">'+f2(x.waz)+'</td><td>'+
+      $('rec').innerHTML='<tr><th class="hm">التاريخ</th><th>#</th><th class="hm">الجنس</th><th class="hm">العمر (ش)</th><th class="hm">الوزن</th><th class="hm">الطول</th><th class="hm">MUAC</th><th class="hw">WHZ</th><th class="hm">HAZ</th><th class="hm">WAZ</th><th>التصنيف</th><th></th></tr>'+
+        list.map((x,i)=>[x,i+1]).reverse().map(([x,n])=>'<tr><td class="n hm">'+escH(x.date)+'</td><td class="n">'+n+'</td><td class="hm">'+(x.sex==='M'?'ذكر':'أنثى')+'</td><td class="n hm">'+(x.ageMonths??'—')+'</td><td class="n hm">'+(x.weight??'—')+'</td><td class="n hm">'+(x.height??'—')+'</td><td class="n hm">'+(x.muac??'—')+'</td><td class="n hw">'+f2(x.whz)+'</td><td class="n hm">'+f2(x.haz)+'</td><td class="n hm">'+f2(x.waz)+'</td><td>'+
           '<span class="pill '+(x.acute==='SAM'?'r':x.acute==='MAM'||x.acute==='INFANT_RISK'?'y':x.acute==='normal'?'t':'')+'">'+ACUTE_AR[x.acute]+'</span></td><td><button data-k="'+escH(x.key)+'">حذف</button></td></tr>').join('');
     }
     $('storeNote').textContent = canStore ? 'القياسات محفوظة على هذا الجهاز فقط. انسخها أو نزّلها إلى Excel في نهاية كل يوم.' : 'المتصفح لا يسمح بالحفظ الدائم هنا. القياسات ستضيع عند إغلاق الصفحة، فصدّرها قبل الإغلاق.';
@@ -588,7 +585,7 @@ const Z = (() => {
   $('save').addEventListener('click', ()=>{
     if(!last) return; const {r,a,c,months}=last;
     const rec = { key: Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-      date:$('vdate').value, site:$('site').value.trim(), team:$('team').value.trim(), id:$('cid').value.trim(),
+      date:$('vdate').value, site:$('site').value.trim(), team:$('team').value.trim(),
       sex:S.sex, dob:S.ageMode==='dob'?$('dob').value:'', ageDays:a.d, ageMonths: months!=null? Math.floor(months):null, flagged: r.anyFlag?'yes':'',
       weight:c.w, height:c.h, position:S.pos, heightUsed: r.heightUsed!=null? +r.heightUsed.toFixed(1):null,
       oedema:S.oed, muac:c.mu, whz:r.whz, haz:r.haz, waz:r.waz, mfaz:r.mfaz,
@@ -597,19 +594,19 @@ const Z = (() => {
   });
 
   $('clear').addEventListener('click', ()=>{
-    ['cid','dob','mon','wt','ht','muac'].forEach(id=>{$(id).value='';$(id).classList.remove('bad')});
+    ['dob','mon','wt','ht','muac'].forEach(id=>{$(id).value='';$(id).classList.remove('bad')});
     S.sex=null; S.pos=null; S.posAuto=true; S.oed=0; setSeg('sex',null); setSeg('pos',null); setSeg('oed','0');
-    run(); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>$('cid').focus(),300);
+    run(); window.scrollTo({top:0,behavior:'smooth'}); 
   });
 
-  function exportCols(){ return [['date','visit_date'],['site','site'],['team','team'],['id','child_id'],['sex','sex'],['dob','dob'],['ageDays','age_days'],['ageMonths','age_months'],
+  function exportCols(){ return [['date','visit_date'],['site','site'],['team','team'],['seq','record_no'],['sex','sex'],['dob','dob'],['ageDays','age_days'],['ageMonths','age_months'],
       ['weight','weight_kg'],['height','height_cm'],['position','measured_L_H'],['heightUsed','height_used_cm'],['oedema','oedema'],['muac','muac_mm'],
       ['whz','WHZ'],['haz','HAZ'],['waz','WAZ'],['mfaz','MUACZ'],['acute','acute_status'],['flagged','flag_remeasure'],['stunting','stunting'],['underweight','underweight'],['overweight','overweight']]; }
-  const cellVal=(x,k)=> k==='oedema'?(['no','+','++','+++'][+x.oedema||0]):x[k];
+  const cellVal=(x,k,i)=> k==='seq'?i+1 : k==='oedema'?(['no','+','++','+++'][+x.oedema||0]):x[k];
   $('copy').addEventListener('click', async ()=>{
     const list=load(); if(!list.length){ toast('لا توجد بيانات للنسخ'); return; }
     const cols=exportCols(); const cl=(v)=>{ if(v==null) return ''; let s=String(v).replace(/[\t\r\n]+/g,' '); if(typeof v==='string'&&/^[=+\-@]/.test(s)) s="'"+s; return s };
-    const tsv=cols.map(c=>c[1]).join('\t')+'\n'+list.map(x=>cols.map(c=>cl(cellVal(x,c[0]))).join('\t')).join('\n');
+    const tsv=cols.map(c=>c[1]).join('\t')+'\n'+list.map((x,i)=>cols.map(c=>cl(cellVal(x,c[0],i))).join('\t')).join('\n');
     try{ await navigator.clipboard.writeText(tsv); toast('تم النسخ. الصقه في Excel'); }
     catch(e){ const ta=document.createElement('textarea'); ta.value=tsv; document.body.appendChild(ta); ta.select();
       let ok=false; try{ ok=document.execCommand('copy') }catch(_){} ta.remove(); toast(ok?'تم النسخ. الصقه في Excel':'تعذّر النسخ في هذا المتصفح'); }
@@ -618,7 +615,7 @@ const Z = (() => {
     const list=load(); if(!list.length){ toast('لا توجد بيانات للتصدير'); return; }
     const cols=exportCols();
     const esc=(v)=>{ if(v==null) return ''; let s=String(v); if(typeof v==='string' && /^[=+\-@\t\r]/.test(s)) s="'"+s; return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s };
-    const csv='﻿'+cols.map(c=>c[1]).join(',')+'\n'+list.map(x=>cols.map(c=>esc(cellVal(x,c[0]))).join(',')).join('\n');
+    const csv='﻿'+cols.map(c=>c[1]).join(',')+'\n'+list.map((x,i)=>cols.map(c=>esc(cellVal(x,c[0],i))).join(',')).join('\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     const a=document.createElement('a'); a.href=url; a.download='zscore_'+($('site').value.trim()||'site').replace(/\s+/g,'_')+'_'+$('vdate').value+'.csv';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
