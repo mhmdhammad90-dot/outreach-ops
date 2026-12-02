@@ -739,12 +739,16 @@ async function ssSave(){
 const MOVES=[["in","استلام"],["out","صرف"],["count","جرد"]];
 const MV=Object.fromEntries(MOVES);
 const stockSorted=()=>[...S.stock].sort((a,b)=>(a.date+(a.createdAt||"")).localeCompare(b.date+(b.createdAt||"")));
-const ITEM_ALIAS={"MQ":"LNS-MQ","LQ":"LNS-LQ / RUSF"}; // earlier item names, read-only mapping (records stay as entered)
+const ITEM_ALIAS={"MQ":"LNS-MQ","LQ":"LNS-LQ / RUSF","RUCF":"LNS-LQ / RUSF","RUSF":"LNS-LQ / RUSF"}; // earlier item names, read-only mapping (records stay as entered)
 const normItem=i=>ITEM_ALIAS[i]||i;
 function stockState(){ // balances + balance-after for every movement
-  const bal={},after={},last={};
+  const bal={},after={},last={},cnt={};
   for(const m of stockSorted()){const k=m.clinic+"|"+normItem(m.item),q=+m.qty||0;
-    bal[k]=m.type==="count"?q:(bal[k]||0)+(m.type==="in"?q:-q);after[m.id]=bal[k];last[m.clinic]=m.date}
+    if(m.type==="count"){const c=cnt[k];
+      // counts of different original names merged into one item on the same day add up (e.g. LQ + RUCF); a recount of the same name replaces
+      if(c&&c.date===m.date&&!c.names.has(m.item)){bal[k]=(bal[k]||0)+q;c.names.add(m.item)}else{bal[k]=q;cnt[k]={date:m.date,names:new Set([m.item])}}}
+    else{bal[k]=(bal[k]||0)+(m.type==="in"?q:-q);delete cnt[k]}
+    after[m.id]=bal[k];last[m.clinic]=m.date}
   return {bal,after,last}}
 const qtyTxt=n=>Number.isInteger(n)?N(n):String(+n.toFixed(2));
 function vStock(){
