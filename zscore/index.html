@@ -171,6 +171,8 @@ table.z td.v{direction:ltr;text-align:center;font-weight:800;font-size:16px;whit
 details{margin-top:14px}
 details summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:14px;padding:6px 0}
 details ol,details ul{margin:8px 0 0;padding-inline-start:20px;font-size:13.5px;line-height:1.9;color:#2a3145}
+footer .credit,.w-foot .credit{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);text-align:center;font-size:12px;color:var(--muted);line-height:1.8}
+.credit b{color:var(--navy);font-weight:800}
 footer{max-width:980px;margin:6px auto 0;padding:0 16px;font-size:11.5px;color:var(--muted);line-height:1.8}
 .toast{position:fixed;bottom:calc(18px + var(--sab));left:50%;transform:translateX(-50%) translateY(80px);opacity:0;visibility:hidden;background:var(--navy);color:#fff;
   padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;transition:transform .25s;z-index:9;max-width:92vw;text-align:center}
@@ -200,7 +202,7 @@ footer{max-width:980px;margin:6px auto 0;padding:0 16px;font-size:11.5px;color:v
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       <div class="feats"><span><i></i><b data-i="feat1"></b></span><span><i></i><b data-i="feat2"></b></span><span><i></i><b data-i="feat3"></b></span></div>
     </div>
-    <div class="w-foot" data-i="wFoot"></div>
+    <div class="w-foot"><span data-i="wFoot"></span><div class="credit"><span data-i="devBy"></span> <b dir="ltr">Mohammed Hammad</b><br><span class="ver"></span></div></div>
   </div>
 </section>
 
@@ -305,7 +307,7 @@ footer{max-width:980px;margin:6px auto 0;padding:0 16px;font-size:11.5px;color:v
   <details><summary data-i="classT"></summary><ul data-ih="classif"></ul></details>
 </div>
 </main>
-<footer data-i="footer"></footer>
+<footer><span data-i="footer"></span><div class="credit"><span data-i="devBy"></span> <b dir="ltr">Mohammed Hammad</b><br><span class="ver"></span></div></footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -457,12 +459,14 @@ const Z = (() => {
 })();
 
 
+const APP_VERSION = '1.1.1';
 const I18N = {
 ar:{
   appName:'حاسبة Z-score', tagline:'تقييم الحالة الغذائية للأطفال 0–59 شهراً',
   chooseLang:'اختر لغة التطبيق', start:'ابدأ',
   feat1:'معايير WHO 2006', feat2:'يعمل بدون إنترنت', feat3:'البيانات تبقى على جهازك',
   wFoot:'أداة مساعدة للفرز الميداني، ولا تغني عن البروتوكول المعتمد ولا عن التقييم الطبي.',
+  devBy:'تم تطوير هذا التطبيق بواسطة', verL:(v,y)=>'الإصدار '+v+' · © '+y+' جميع الحقوق محفوظة',
   home:'الرئيسية', langBtn:'English', install:'⬇ تثبيت التطبيق', apk:'تطبيق أندرويد',
   updMsg:'يتوفر تحديث جديد للحاسبة', updBtn:'تحديث الآن',
   iosHint:'لتثبيت التطبيق على آيفون: اضغط زر المشاركة <b>⎋</b> في Safari ثم <b>"إضافة إلى الشاشة الرئيسية"</b>.',
@@ -522,6 +526,7 @@ en:{
   chooseLang:'Choose app language', start:'Start',
   feat1:'WHO 2006 standards', feat2:'Works offline', feat3:'Data stays on your device',
   wFoot:'A field screening aid. It does not replace the approved protocol or a medical assessment.',
+  devBy:'This app was developed by', verL:(v,y)=>'Version '+v+' · © '+y+' All rights reserved',
   home:'Home', langBtn:'العربية', install:'⬇ Install app', apk:'Android app',
   updMsg:'A new version of the calculator is available', updBtn:'Update now',
   iosHint:'To install on iPhone: tap the Share button <b>⎋</b> in Safari, then <b>"Add to Home Screen"</b>.',
@@ -599,6 +604,7 @@ en:{
     document.querySelectorAll('[data-ih]').forEach(el=>{ el.innerHTML=ISO(t[el.dataset.ih]); });
     document.querySelectorAll('[data-ph]').forEach(el=>{ el.placeholder=t[el.dataset.ph]; });
     document.querySelectorAll('.lang').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.lang===lang)));
+    document.querySelectorAll('.ver').forEach(el=>{ el.textContent=t.verL(APP_VERSION, new Date().getFullYear()); el.dir='auto'; });
     $('langBtn').textContent=t.langBtn; $('langBtn').lang= lang==='ar'?'en':'ar';
     $('wipe').dataset.c=''; buildDob(); render(); run();
   }
