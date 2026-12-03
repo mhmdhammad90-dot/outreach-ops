@@ -477,7 +477,7 @@ const Z = (() => {
       const muacLow = inp.muac != null && age >= 42 && inp.muac < 110;
       if ((whzOk && o.whz < -2) || wazLow || muacLow) {
         c.acute = 'INFANT_RISK';
-        c.reasons.push(muacLow && !(whzOk && o.whz < -2) && !wazLow ? 'muac<110' : 'infant<6m');
+        c.reasons = [muacLow && !(whzOk && o.whz < -2) && !wazLow ? 'muac<110' : 'infant<6m'];
       } else if (c.acute === 'unknown' && (o.waz != null || inp.muac != null)) c.acute = 'normal';
     }
     // which inputs drive the acute result (for flag handling)
@@ -492,7 +492,12 @@ const Z = (() => {
 })();
 
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
+// Arabic number agreement: 1 سنة، سنتان، 3–10 سنوات، 11+ سنة
+const arN=(n,one,two,few,many)=> n===1?one : n===2?two : (n>=3&&n<=10)? n+' '+few : n+' '+many;
+const arY=(n)=> n===0?'0 سنة' : arN(n,'سنة واحدة','سنتان','سنوات','سنة');
+const arM=(n)=> n===0?'0 شهر' : arN(n,'شهر واحد','شهران','أشهر','شهراً');
+const arD=(n)=> n===0?'0 يوم' : arN(n,'يوم واحد','يومان','أيام','يوماً');
 const I18N = {
 ar:{
   wm1:'حاسبة', wTag:'تقييم نمو الأطفال وفق معايير WHO',
@@ -529,7 +534,7 @@ ar:{
   pSevS:'تقزم شديد', pModS:'تقزم متوسط', pSevU:'نقص وزن شديد', pModU:'نقص وزن متوسط', pLt3:'أقل من −3', pLt2:'أقل من −2',
   gaugeT:'موقع الطفل على منحنى الوزن مقابل الطول',
   aSAM:'سوء تغذية حاد شديد', aMAM:'سوء تغذية حاد متوسط', aINF:'رضيع معرّض لخطر ضعف النمو', aNorm:'لا يوجد سوء تغذية حاد', aUnk:'البيانات غير كافية للتصنيف',
-  remT:'أعد القياس قبل التصنيف', remSub:'يوجد مؤشر بقيمة غير منطقية', reasonP:'السبب: ', ageShort:(m)=>'العمر '+m+' شهر',
+  remT:'أعد القياس قبل التصنيف', remSub:'يوجد مؤشر بقيمة غير منطقية', reasonP:'السبب: ', ageShort:(m)=>'العمر '+arM(m),
   R:{'muac<110':'MUAC أقل من 110 ملم (رضيع)','oedema':'وذمة ثنائية','whz<-3':'WHZ أقل من −3','muac<115':'MUAC أقل من 115 ملم','whz<-2':'WHZ أقل من −2','muac<125':'MUAC أقل من 125 ملم','infant<6m':'WHZ أو WAZ أقل من −2 تحت 6 أشهر'},
   refW:(h,l)=>'أوزان مرجعية لطول '+h+' سم ('+(l?'مستلقٍ':'واقف')+'):', median:'الوسيط',
   nFlag:(ok)=>'قيمة خارج الحدود المنطقية لـ WHO (المؤشر المُعلَّم أعلاه). غالباً خطأ في القياس أو العمر أو الإدخال. أعد القياس'+(ok?'. التصنيف الظاهر قائم على الوذمة أو MUAC فهو صالح للإحالة.':' قبل الحفظ.'),
@@ -548,7 +553,7 @@ ar:{
   actInc:'أكمل البيانات الناقصة للحصول على تصنيف.', actRem:'يوجد قياس غير منطقي. أعد قياس الطفل (الوزن والطول) وتأكد من العمر قبل اتخاذ أي قرار أو حفظ النتيجة.',
   eDob:'تاريخ الميلاد بعد تاريخ الزيارة.', e60:'العمر 60 شهراً أو أكثر. الأداة مخصصة للأطفال تحت 5 سنوات.', eMon:'العمر بالأشهر غير صحيح.',
   eW:'الوزن يجب أن يكون بين 0.5 و 40 كغ.', eH:'الطول يجب أن يكون بين 38 و 130 سم.', eMu:'MUAC بالمليمتر، بين 70 و 250 (مثال: 12.3 سم = 123 ملم).',
-  ageL:'العمر: ', ageT:(y,m,d)=>[y?y+' سنة':'',(m||!y)?m+' شهر':''].filter(Boolean).join(' و ')+' ('+d+' يوماً)',
+  ageL:'العمر: ', ageT:(y,m,d)=>[y?arY(y):'',(m||!y)?arM(m):''].filter(Boolean).join(' و ')+' ('+arD(d)+')',
   tSaved:'تم حفظ القياس ✓', tTemp:'حُفظ مؤقتاً فقط. صدّر البيانات قبل إغلاق الصفحة', tNoCopy:'لا توجد بيانات للنسخ', tCopied:'تم النسخ. الصقه في Excel',
   tCopyFail:'تعذّر النسخ في هذا المتصفح', tNoExp:'لا توجد بيانات للتصدير', tDocs:'حُفظ في مجلد Documents/Z-score',
   tExt:'حُفظ في ملفات التطبيق: Android/data/ps.mhmd.zscore/files/Z-score', tSaveFail:'تعذّر حفظ الملف. استخدم زر النسخ', tWiped:'تم مسح السجل', tInstalled:'تم تثبيت التطبيق ✓',
@@ -861,7 +866,7 @@ en:{
   function exportCols(){ return [['date','visit_date'],['site','site'],['team','team'],['seq','record_no'],['sex','sex'],['dob','dob'],['ageDays','age_days'],['ageMonths','age_months'],
       ['weight','weight_kg'],['height','height_cm'],['position','measured_L_H'],['heightUsed','height_used_cm'],['oedema','oedema'],['muac','muac_mm'],
       ['whz','WHZ'],['haz','HAZ'],['waz','WAZ'],['mfaz','MUACZ'],['acute','acute_status'],['flagged','flag_remeasure'],['stunting','stunting'],['underweight','underweight'],['overweight','overweight']]; }
-  const cellVal=(x,k,i)=> k==='seq'?i+1 : k==='oedema'?(['no','+','++','+++'][+x.oedema||0]):x[k];
+  const cellVal=(x,k,i)=> k==='seq'?i+1 : k==='oedema'?(['no','1+','2+','3+'][+x.oedema||0]):x[k];
   $('copy').addEventListener('click', async ()=>{
     const t=T(); const list=load(); if(!list.length){ toast(t.tNoCopy); return; }
     const cols=exportCols(); const cl=(v)=>{ if(v==null) return ''; let s=String(v).replace(/[\t\r\n]+/g,' '); if(typeof v==='string'&&/^[=+\-@]/.test(s)) s="'"+s; return s };
