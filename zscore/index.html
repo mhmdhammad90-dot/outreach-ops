@@ -47,7 +47,11 @@ body{padding-bottom:calc(40px + var(--sab))}
 .w-word .w2{font-size:34px;color:var(--teal);letter-spacing:-.01em}
 html[lang=en] .w-word .w1{order:2;font-size:32px}
 .w-tag{margin:8px 0 0;color:#4A5578;font-size:16px;font-weight:500;line-height:1.6}
-/* intro animation (from the brand Design: Splash board) */
+/* ===== Splash (verbatim from zscore-splash.html) ===== */
+#zs-splash{position:fixed;inset:0;z-index:9999;background:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;transition:opacity .45s ease}
+#zs-splash.zs-out{opacity:0;pointer-events:none}
+
+.zs-svg .anim{animation-fill-mode:both;animation-duration:.6s;transform-box:fill-box}
 .zs-base{transform-origin:center;animation:zsScaleX .5s cubic-bezier(.2,.8,.2,1) 0s both}
 .zs-bar{transform-origin:center;animation:zsScaleX .45s cubic-bezier(.2,.8,.2,1) both}
 .zs-b1{animation-delay:.25s}.zs-b2{animation-delay:.35s}.zs-b3{animation-delay:.45s}
@@ -62,8 +66,9 @@ html[lang=en] .w-word .w1{order:2;font-size:32px}
 .zs-icon{animation:zsSettle .7s cubic-bezier(.2,.8,.2,1) 2.4s both}
 .zs-word{animation:zsUp .6s cubic-bezier(.2,.8,.2,1) 2.55s both}
 .zs-tag{animation:zsUp .6s cubic-bezier(.2,.8,.2,1) 2.75s both}
-.w-card{animation:zsUp .6s cubic-bezier(.2,.8,.2,1) 2.95s both}
-.w-foot{animation:zsFade .5s ease-out 3.15s both}
+.zs-dots{animation:zsFade .4s ease-out 3.1s both}
+.zs-dots span{width:8px;height:8px;border-radius:50%;background:#00A5B3;display:block;animation:zsPulse 1.2s ease-in-out 3.1s infinite}
+.zs-dots span:nth-child(2){animation-delay:3.3s}.zs-dots span:nth-child(3){animation-delay:3.5s}
 @keyframes zsScaleX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes zsScaleY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes zsDraw{to{stroke-dashoffset:0}}
@@ -73,11 +78,10 @@ html[lang=en] .w-word .w1{order:2;font-size:32px}
 @keyframes zsCalc{from{opacity:0;transform:translate(-70px,30px) rotate(-10deg)}to{opacity:1;transform:none}}
 @keyframes zsSettle{from{transform:translateY(0) scale(1)}to{transform:translateY(-12px) scale(.94)}}
 @keyframes zsUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-/* after the first play (or a tap), show the final state with no motion */
-#welcome.seen *{animation:none!important}
-#welcome.seen .zs-curve,#welcome.seen .zs-z{stroke-dashoffset:0}
-#welcome.seen .zs-icon{transform:translateY(-12px) scale(.94)}
-@media (prefers-reduced-motion:reduce){#welcome *{animation:none!important}#welcome .zs-curve,#welcome .zs-z{stroke-dashoffset:0}}
+@keyframes zsPulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.zs-svg *,.zs-word,.zs-tag,.zs-icon,.zs-dots,.zs-dots span{animation-duration:.01s!important;animation-delay:0s!important}}
+#zs-splash .zs-word span{font-family:inherit}
+
 .w-card{width:100%;margin-top:clamp(16px,3vh,30px)}
 .w-lbl{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:10px}
 .langs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -85,8 +89,8 @@ html[lang=en] .w-word .w1{order:2;font-size:32px}
   border:2px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);min-height:96px;justify-content:center;transition:border-color .15s,background .15s}
 .lang .g{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px;background:var(--bg);color:var(--navy)}
 .lang b{font-size:16.5px}
-.lang[aria-pressed=true]{border-color:var(--navy);background:#f4f6fd}
-.lang[aria-pressed=true] .g{background:var(--navy);color:#fff}
+.lang[aria-pressed=true]{border-color:var(--navy);background:var(--navy);color:#fff;box-shadow:0 6px 16px rgba(0,18,128,.22)}
+.lang[aria-pressed=true] .g{background:#fff;color:var(--navy)}
 .lang:focus-visible,.go:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .go{font:inherit;width:100%;margin-top:16px;min-height:56px;border:0;border-radius:16px;background:var(--navy);color:#fff;
   font-size:18px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;
@@ -135,8 +139,7 @@ html[dir=ltr] .unit-in input{text-align:left}
 .unit-in span{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted)}
 .seg{display:flex;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:4px;gap:4px}
 .seg button{flex:1;font:inherit;font-size:14.5px;font-weight:600;border:0;background:transparent;color:var(--muted);padding:10px 6px;border-radius:9px;cursor:pointer;min-height:42px}
-.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,18,128,.15)}
-.seg.sex button.on[data-v=M]{color:var(--blue)}
+.seg button.on{background:var(--navy);color:#fff;box-shadow:0 2px 6px rgba(0,18,128,.25)}
 .seg.oed button.on:not([data-v="0"]){background:var(--red);color:#fff}
 .seg.oed button{direction:ltr}
 .dsel{display:grid;grid-template-columns:1.1fr 1.5fr .9fr;gap:8px}
@@ -147,6 +150,7 @@ html[dir=ltr] .unit-in input{text-align:left}
   background-position:right 10px center;padding-inline:10px 26px}
 html[dir=rtl] .ds select{background-position:left 10px center}
 .ds select.unset{color:var(--muted);font-weight:500}
+.ds select:not(.unset){border-color:var(--navy);background-color:#eef1fb;color:var(--navy)}
 .hint{font-size:12px;color:var(--muted);line-height:1.6}
 .hint.warn{color:#8a5a00}
 .err{font-size:12.5px;color:var(--red);font-weight:600}
@@ -189,6 +193,7 @@ table.z td.v{direction:ltr;text-align:center;font-weight:800;font-size:16px;whit
 .btn.s{background:#fff;border:1.5px solid var(--line);color:var(--navy)}
 .btn.d{background:#fff;border:1.5px solid #f3b3c2;color:var(--red)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.img{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-basis:100%}
 .empty{color:var(--muted);font-size:14px;text-align:center;padding:26px 8px;line-height:1.8}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 .stats div{border-radius:10px;padding:10px 6px;text-align:center;background:var(--bg)}
@@ -218,13 +223,31 @@ footer{max-width:980px;margin:6px auto 0;padding:0 16px;font-size:11.5px;color:v
 </style>
 </head>
 <body>
+<!-- ===== Z-score splash: copy from here ===== -->
+<div id="zs-splash" role="status" aria-label="جاري تحميل حاسبة Z-score">
+<div class="zs-icon" style="display: flex"><svg class="zs-svg" viewBox="0 0 512 512" width="236" height="236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="شعار حاسبة Z-score"><g class="zs-calc"><rect x="56" y="70" width="190" height="236" rx="30" fill="#001280"/><rect x="76" y="90" width="150" height="58" rx="12" fill="#CFE8F6"/><line class="zs-line" x1="94" y1="119" x2="146" y2="119" stroke="#001280" stroke-width="6" stroke-linecap="round" opacity="0.35"/><path class="zs-z" pathLength="1" d="M176,104 L210,104 L176,134 L210,134" fill="none" stroke="#001280" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="78" y="168" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="126" y="168" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="174" y="168" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="78" y="210" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="126" y="210" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="174" y="210" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="78" y="252" width="36" height="30" rx="8" fill="#F6B80F"/><rect x="126" y="252" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="174" y="252" width="36" height="30" rx="8" fill="#FFFFFF"/><g stroke="#001280" stroke-width="4.5" stroke-linecap="round"><line x1="89" y1="249" x2="103" y2="249"/><line x1="89" y1="258" x2="103" y2="258"/></g></g><g transform="translate(76 85) scale(0.78)"><clipPath id="spst"><path d="M40,392 C108,392 140,304 168,222 C194,146 220,104 256,104 C292,104 318,146 344,222 C372,304 404,392 472,392 Z"/></clipPath><g class="zs-area"><path d="M40,392 C108,392 140,304 168,222 C194,146 220,104 256,104 C292,104 318,146 344,222 C372,304 404,392 472,392 Z" fill="#CFE8F6"/><rect x="180" y="90" width="152" height="302" fill="#EAF6FC" clip-path="url(#spst)"/></g><path class="zs-curve" pathLength="1" d="M40,392 C108,392 140,304 168,222 C194,146 220,104 256,104 C292,104 318,146 344,222 C372,304 404,392 472,392" fill="none" stroke="#00A5B3" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><g class="zs-ruler" stroke="#001280" stroke-width="7" stroke-linecap="round"><line x1="324" y1="236" x2="324" y2="384"/><line x1="304" y1="236" x2="324" y2="236"/><line x1="313" y1="249" x2="324" y2="249"/><line x1="304" y1="262" x2="324" y2="262"/><line x1="313" y1="275" x2="324" y2="275"/><line x1="304" y1="288" x2="324" y2="288"/><line x1="313" y1="301" x2="324" y2="301"/><line x1="304" y1="314" x2="324" y2="314"/><line x1="313" y1="327" x2="324" y2="327"/><line x1="304" y1="340" x2="324" y2="340"/><line x1="313" y1="353" x2="324" y2="353"/><line x1="304" y1="366" x2="324" y2="366"/></g><g transform="translate(-12 0)"><g class="zs-child"><g fill="#001280"><circle cx="252" cy="246" r="27"/><path d="M232,288 L272,288 L270,372 Q270,384 260,384 Q254,384 253,374 L252,334 L251,374 Q250,384 244,384 Q234,384 234,372 Z"/></g><g fill="none" stroke="#001280" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M238,296 Q218,290 206,262"/><path d="M266,296 Q286,290 298,262"/></g></g></g><g class="zs-dot"><circle cx="256" cy="104" r="36" fill="#FFFFFF"/><circle cx="256" cy="104" r="27" fill="#F6B80F"/></g><rect class="zs-bar zs-b1" x="44" y="410" width="140" height="18" rx="9" fill="#D40E3E"/><rect class="zs-bar zs-b2" x="196" y="410" width="120" height="18" rx="9" fill="#2BA84A"/><rect class="zs-bar zs-b3" x="328" y="410" width="140" height="18" rx="9" fill="#F28C1B"/><rect class="zs-base" x="40" y="444" width="432" height="11" rx="5.5" fill="#001280"/></g></svg></div><div class="zs-word" style="display: flex; align-items: baseline; gap: 10px; margin-top: 8px"><span style="font-size: 38px; font-weight: 700; color: #001280; line-height: 1.2">حاسبة</span><span dir="ltr" style="font-size: 34px; font-weight: 700; color: #00A5B3; line-height: 1.2; letter-spacing: -0.01em">Z-score</span></div><p class="zs-tag" style="margin: 8px 0 0; font-size: 16px; font-weight: 500; color: #4A5578">تقييم نمو الأطفال وفق معايير WHO</p><div class="zs-dots" style="display: flex; gap: 8px; margin-top: 40px"><span></span><span></span><span></span></div>
+</div>
+<script>
+/* Hides the splash after the intro (3.6 s) and fires "zs:splash-done".
+   Call window.zsHideSplash() yourself if the app needs to wait for loading. */
+(function () {
+  var el = document.getElementById('zs-splash');
+  window.zsHideSplash = function () {
+    if (!el || el.classList.contains('zs-out')) return;
+    el.classList.add('zs-out');
+    setTimeout(function () { el.remove(); window.dispatchEvent(new Event('zs:splash-done')); }, 500);
+  };
+  if (!window.ZS_SPLASH_MANUAL) setTimeout(window.zsHideSplash, 3600);
+})();
+</script>
+<!-- ===== Z-score splash: copy to here ===== -->
 
 <!-- ================= WELCOME ================= -->
 <section id="welcome" aria-labelledby="wTitle">
   <div class="w-in">
-    <div class="w-logo zs-icon"><svg class="zs-svg" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="شعار حاسبة Z-score"><g class="zs-calc"><rect x="56" y="70" width="190" height="236" rx="30" fill="#001280"/><rect x="76" y="90" width="150" height="58" rx="12" fill="#CFE8F6"/><line class="zs-line" x1="94" y1="119" x2="146" y2="119" stroke="#001280" stroke-width="6" stroke-linecap="round" opacity="0.35"/><path class="zs-z" pathLength="1" d="M176,104 L210,104 L176,134 L210,134" fill="none" stroke="#001280" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="78" y="168" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="126" y="168" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="174" y="168" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="78" y="210" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="126" y="210" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="174" y="210" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="78" y="252" width="36" height="30" rx="8" fill="#F6B80F"/><rect x="126" y="252" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="174" y="252" width="36" height="30" rx="8" fill="#FFFFFF"/><g stroke="#001280" stroke-width="4.5" stroke-linecap="round"><line x1="89" y1="249" x2="103" y2="249"/><line x1="89" y1="258" x2="103" y2="258"/></g></g><g transform="translate(76 85) scale(0.78)"><clipPath id="spab"><path d="M40,392 C108,392 140,304 168,222 C194,146 220,104 256,104 C292,104 318,146 344,222 C372,304 404,392 472,392 Z"/></clipPath><g class="zs-area"><path d="M40,392 C108,392 140,304 168,222 C194,146 220,104 256,104 C292,104 318,146 344,222 C372,304 404,392 472,392 Z" fill="#CFE8F6"/><rect x="180" y="90" width="152" height="302" fill="#EAF6FC" clip-path="url(#spab)"/></g><path class="zs-curve" pathLength="1" d="M40,392 C108,392 140,304 168,222 C194,146 220,104 256,104 C292,104 318,146 344,222 C372,304 404,392 472,392" fill="none" stroke="#00A5B3" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><g class="zs-ruler" stroke="#001280" stroke-width="7" stroke-linecap="round"><line x1="324" y1="236" x2="324" y2="384"/><line x1="304" y1="236" x2="324" y2="236"/><line x1="313" y1="249" x2="324" y2="249"/><line x1="304" y1="262" x2="324" y2="262"/><line x1="313" y1="275" x2="324" y2="275"/><line x1="304" y1="288" x2="324" y2="288"/><line x1="313" y1="301" x2="324" y2="301"/><line x1="304" y1="314" x2="324" y2="314"/><line x1="313" y1="327" x2="324" y2="327"/><line x1="304" y1="340" x2="324" y2="340"/><line x1="313" y1="353" x2="324" y2="353"/><line x1="304" y1="366" x2="324" y2="366"/></g><g transform="translate(-12 0)"><g class="zs-child"><g fill="#001280"><circle cx="252" cy="246" r="27"/><path d="M232,288 L272,288 L270,372 Q270,384 260,384 Q254,384 253,374 L252,334 L251,374 Q250,384 244,384 Q234,384 234,372 Z"/></g><g fill="none" stroke="#001280" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M238,296 Q218,290 206,262"/><path d="M266,296 Q286,290 298,262"/></g></g></g><g class="zs-dot"><circle cx="256" cy="104" r="36" fill="#FFFFFF"/><circle cx="256" cy="104" r="27" fill="#F6B80F"/></g><rect class="zs-bar zs-b1" x="44" y="410" width="140" height="18" rx="9" fill="#D40E3E"/><rect class="zs-bar zs-b2" x="196" y="410" width="120" height="18" rx="9" fill="#2BA84A"/><rect class="zs-bar zs-b3" x="328" y="410" width="140" height="18" rx="9" fill="#F28C1B"/><rect class="zs-base" x="40" y="444" width="432" height="11" rx="5.5" fill="#001280"/></g></svg></div>
-    <h1 id="wTitle" class="w-word zs-word"><span class="w1" data-i="wm1"></span><span class="w2" dir="ltr">Z-score</span></h1>
-    <p class="w-tag zs-tag" data-i="wTag"></p>
+    <div class="w-logo"><svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="56" y="70" width="190" height="236" rx="30" fill="#001280"/><rect x="76" y="90" width="150" height="58" rx="12" fill="#CFE8F6"/><path d="M176,104 L210,104 L176,134 L210,134" fill="none" stroke="#001280" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><line x1="94" y1="119" x2="146" y2="119" stroke="#001280" stroke-width="6" stroke-linecap="round" opacity="0.35"/><rect x="78" y="168" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="126" y="168" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="174" y="168" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="78" y="210" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="126" y="210" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="174" y="210" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="78" y="252" width="36" height="30" rx="8" fill="#F6B80F"/><rect x="126" y="252" width="36" height="30" rx="8" fill="#FFFFFF"/><rect x="174" y="252" width="36" height="30" rx="8" fill="#FFFFFF"/><g stroke="#001280" stroke-width="4.5" stroke-linecap="round"><line x1="89" y1="249" x2="103" y2="249"/><line x1="89" y1="258" x2="103" y2="258"/></g><g transform="translate(76 85) scale(0.78)"><clipPath id="wmclip"><path d="M40,392 C108,392 140,304 168,222 C194,146 220,104 256,104 C292,104 318,146 344,222 C372,304 404,392 472,392 Z"/></clipPath><path d="M40,392 C108,392 140,304 168,222 C194,146 220,104 256,104 C292,104 318,146 344,222 C372,304 404,392 472,392 Z" fill="#CFE8F6"/><rect x="180" y="90" width="152" height="302" fill="#EAF6FC" clip-path="url(#wmclip)"/><path d="M40,392 C108,392 140,304 168,222 C194,146 220,104 256,104 C292,104 318,146 344,222 C372,304 404,392 472,392" fill="none" stroke="#00A5B3" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><g stroke="#001280" stroke-width="7" stroke-linecap="round"><line x1="324" y1="236" x2="324" y2="384"/><line x1="304" y1="236" x2="324" y2="236"/><line x1="313" y1="249" x2="324" y2="249"/><line x1="304" y1="262" x2="324" y2="262"/><line x1="313" y1="275" x2="324" y2="275"/><line x1="304" y1="288" x2="324" y2="288"/><line x1="313" y1="301" x2="324" y2="301"/><line x1="304" y1="314" x2="324" y2="314"/><line x1="313" y1="327" x2="324" y2="327"/><line x1="304" y1="340" x2="324" y2="340"/><line x1="313" y1="353" x2="324" y2="353"/><line x1="304" y1="366" x2="324" y2="366"/></g><g transform="translate(-12 0)"><g fill="#001280"><circle cx="252" cy="246" r="27"/><path d="M232,288 L272,288 L270,372 Q270,384 260,384 Q254,384 253,374 L252,334 L251,374 Q250,384 244,384 Q234,384 234,372 Z"/></g><g fill="none" stroke="#001280" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M238,296 Q218,290 206,262"/><path d="M266,296 Q286,290 298,262"/></g></g><circle cx="256" cy="104" r="36" fill="#FFFFFF"/><circle cx="256" cy="104" r="27" fill="#F6B80F"/><rect x="44" y="410" width="140" height="18" rx="9" fill="#D40E3E"/><rect x="196" y="410" width="120" height="18" rx="9" fill="#2BA84A"/><rect x="328" y="410" width="140" height="18" rx="9" fill="#F28C1B"/><rect x="40" y="444" width="432" height="11" rx="5.5" fill="#001280"/></g></svg></div>
+    <h1 id="wTitle" class="w-word"><span class="w1" data-i="wm1"></span><span class="w2" dir="ltr">Z-score</span></h1>
+    <p class="w-tag" data-i="wTag"></p>
     <div class="w-card">
       <div class="w-lbl" data-i="chooseLang"></div>
       <div class="langs" role="group">
@@ -316,6 +339,7 @@ footer{max-width:980px;margin:6px auto 0;padding:0 16px;font-size:11.5px;color:v
     <div class="btns no-print">
       <button class="btn p" id="save" disabled data-i="save"></button>
       <button class="btn s" id="clear" data-i="newChild"></button>
+      <button class="btn s img" id="img" disabled type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span data-i="saveImg"></span></button>
     </div>
   </div>
 </section>
@@ -492,7 +516,7 @@ const Z = (() => {
 })();
 
 
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 // Arabic number agreement: 1 سنة، سنتان، 3–10 سنوات، 11+ سنة
 const arN=(n,one,two,few,many)=> n===1?one : n===2?two : (n>=3&&n<=10)? n+' '+few : n+' '+many;
 const arY=(n)=> n===0?'0 سنة' : arN(n,'سنة واحدة','سنتان','سنوات','سنة');
@@ -505,6 +529,7 @@ ar:{
   chooseLang:'اختر لغة التطبيق', start:'ابدأ',
   feat1:'معايير WHO 2006', feat2:'يعمل بدون إنترنت', feat3:'البيانات تبقى على جهازك',
   wFoot:'أداة مساعدة للفرز الميداني، ولا تغني عن البروتوكول المعتمد ولا عن التقييم الطبي.',
+  saveImg:'حفظ النتيجة كصورة', imgTitle:'نتيجة تقييم الحالة الغذائية', imgVisit:'تاريخ الزيارة', imgSite:'الموقع', imgTeam:'الفريق', imgChild:'الطفل', imgMeas:'القياسات', imgOed:'الوذمة', imgRef:'الإجراء الموصى به', imgNotes:'ملاحظات', imgSaved:'حُفظت الصورة', imgSavedAt:(p)=>'حُفظت الصورة في '+p, imgFail:'تعذّر حفظ الصورة',
   devBy:'تم تطوير هذا التطبيق بواسطة', verL:(v,y)=>'الإصدار '+v+' · © '+y+' جميع الحقوق محفوظة',
   home:'الرئيسية', langBtn:'English', install:'⬇ تثبيت التطبيق', apk:'تطبيق أندرويد',
   updMsg:'يتوفر تحديث جديد للحاسبة', updBtn:'تحديث الآن',
@@ -566,6 +591,7 @@ en:{
   chooseLang:'Choose app language', start:'Start',
   feat1:'WHO 2006 standards', feat2:'Works offline', feat3:'Data stays on your device',
   wFoot:'A field screening aid. It does not replace the approved protocol or a medical assessment.',
+  saveImg:'Save result as image', imgTitle:'Nutrition assessment result', imgVisit:'Visit date', imgSite:'Site', imgTeam:'Team', imgChild:'Child', imgMeas:'Measurements', imgOed:'Oedema', imgRef:'Recommended action', imgNotes:'Notes', imgSaved:'Image saved', imgSavedAt:(p)=>'Image saved to '+p, imgFail:'Could not save the image',
   devBy:'This app was developed by', verL:(v,y)=>'Version '+v+' · © '+y+' All rights reserved',
   home:'Home', langBtn:'العربية', install:'⬇ Install app', apk:'Android app',
   updMsg:'A new version of the calculator is available', updBtn:'Update now',
@@ -633,7 +659,7 @@ en:{
   const S = { sex:null, ageMode:'dob', pos:null, posAuto:true, oed:0 }; let saved=false;
   const KEY='zscore_field_records_v1', SKEY='zscore_field_session_v1';
   const isNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform==='function' && window.Capacitor.isNativePlatform());
-  let mem=[], canStore=true, last=null;
+  let mem=[], canStore=true, last=null, view=null;
 
   // ---------- language ----------
   function applyLang(){
@@ -655,13 +681,11 @@ en:{
   // ---------- screens ----------
   function show(screen){
     const calc = screen==='calc';
-    $('welcome').hidden = calc; $('app').hidden = !calc; if (calc){ clearTimeout(introT); W.classList.add('seen'); }
+    $('welcome').hidden = calc; $('app').hidden = !calc;
     document.querySelector('meta[name=theme-color]').content = calc ? '#001280' : '#ffffff';
     try{ const SB=isNative && window.Capacitor.Plugins && window.Capacitor.Plugins.SystemBars; if(SB && SB.setStyle) SB.setStyle({style: calc?'DARK':'LIGHT'}).catch(()=>{}); }catch(e){}
     window.scrollTo(0,0);
   }
-  const W=$('welcome'); let introT=setTimeout(()=>W.classList.add('seen'), 3800);
-  W.addEventListener('pointerdown',()=>{ if(!W.classList.contains('seen')){ clearTimeout(introT); W.classList.add('seen'); } }, {capture:true});
   function route(){ show(location.hash==='#calc' ? 'calc' : 'home'); }
   $('go').addEventListener('click',()=>{ if(location.hash==='#calc') route(); else location.hash='calc'; });
   $('homeBtn').addEventListener('click',()=>{ if(location.hash==='#calc') history.back(); else show('home'); });
@@ -750,15 +774,16 @@ en:{
   }
 
   const pill=(c,txt)=>'<span class="pill '+c+'">'+txt+'</span>';
-  function zPill(kind, z, flag){
+  function zInfo(kind, z, flag){
     const t=T();
-    if (z==null) return pill('','—');
-    if (flag) return pill('r',t.pRemeasure);
-    if (kind==='whz'){ if(z<-3) return pill('r',t.pSevW); if(z<-2) return pill('y',t.pModW); if(z>3) return pill('r',t.pObese); if(z>2) return pill('y',t.pOver); if(z>1) return pill('b',t.pOwRisk); return pill('t',t.pNormal); }
-    if (kind==='haz'){ if(z<-3) return pill('r',t.pSevS); if(z<-2) return pill('y',t.pModS); return pill('t',t.pNormal); }
-    if (kind==='waz'){ if(z<-3) return pill('r',t.pSevU); if(z<-2) return pill('y',t.pModU); return pill('t',t.pNormal); }
-    if (z<-3) return pill('r',t.pLt3); if(z<-2) return pill('y',t.pLt2); return pill('t',t.pNormal);
+    if (z==null) return ['','—'];
+    if (flag) return ['r',t.pRemeasure];
+    if (kind==='whz'){ if(z<-3) return ['r',t.pSevW]; if(z<-2) return ['y',t.pModW]; if(z>3) return ['r',t.pObese]; if(z>2) return ['y',t.pOver]; if(z>1) return ['b',t.pOwRisk]; return ['t',t.pNormal]; }
+    if (kind==='haz'){ if(z<-3) return ['r',t.pSevS]; if(z<-2) return ['y',t.pModS]; return ['t',t.pNormal]; }
+    if (kind==='waz'){ if(z<-3) return ['r',t.pSevU]; if(z<-2) return ['y',t.pModU]; return ['t',t.pNormal]; }
+    if (z<-3) return ['r',t.pLt3]; if(z<-2) return ['y',t.pLt2]; return ['t',t.pNormal];
   }
+  function zPill(kind, z, flag){ const [c,x]=zInfo(kind,z,flag); return pill(c,x); }
   function gauge(z){
     const lo=-4, hi=4, pct=(v)=>((Math.max(lo,Math.min(hi,v))-lo)/(hi-lo))*100;
     const segs=[[-4,-3,'#D40E3E'],[-3,-2,'#F6B80F'],[-2,2,'#00A5B3'],[2,3,'#F6B80F'],[3,4,'#D40E3E']];
@@ -794,7 +819,7 @@ en:{
     $('err').textContent=''; errs.forEach((e,i)=>{ if(i) $('err').appendChild(document.createElement('br')); $('err').appendChild(document.createTextNode(ISO(e))); });
 
     const ready = S.sex && !errs.length && ((c.w!=null && c.h!=null) || c.mu!=null || S.oed>0 || (c.w!=null && a.d!=null));
-    if (!ready){ last=null; $('save').disabled=true;
+    if (!ready){ last=null; view=null; $('img').disabled=true; $('save').disabled=true;
       $('res').innerHTML='<div class="empty">'+(errs.length? t.fixRed : !S.sex? t.needSex : t.needMeas)+'</div>'; return; }
 
     const r = Z.compute({sex:S.sex, ageDays:a.d, weight:c.w, height:c.h, measured:S.pos, oedema:S.oed>0, muac:c.mu});
@@ -825,7 +850,14 @@ en:{
     if (notes.length) h += '<ul class="notes">'+notes.map(n=>'<li class="'+n[0]+'">'+n[1]+'</li>').join('')+'</ul>';
     h += '<div class="action">'+(remeasure? t.actRem : action(cl, months, {oed:S.oed, mu:c.mu}))+'</div>';
     $('res').innerHTML = ISO(h);
+    const actHtml = remeasure? t.actRem : action(cl, months, {oed:S.oed, mu:c.mu});
+    view = { cls: remeasure?'SAM':cl.acute, badge:A[1].replace('&lt;','<'), title:A[0],
+      sub: remeasure? t.remSub : cl.reasons.length? t.reasonP+cl.reasons.map(x=>t.R[x]).join(' · ') : (months!=null? t.ageShort(Math.floor(months)):''),
+      rows:[[t.whzN,'WHZ',r.whz,zInfo('whz',r.whz,r.flags.whz)],[t.hazN,'HAZ',r.haz,zInfo('haz',r.haz,r.flags.haz)],[t.wazN,'WAZ',r.waz,zInfo('waz',r.waz,r.flags.waz)],[t.mfazN,'MUACZ',r.mfaz,zInfo('mfaz',r.mfaz,r.flags.mfaz)]],
+      notes, action: actHtml, whz: (r.whz!=null && !r.flags.whz)? r.whz : null, age: a.d!=null? ageText(a.d, a.m) : null,
+      wt:c.w, ht:c.h, hUsed:r.heightUsed, pos:S.pos, mu:c.mu, oed:S.oed, sex:S.sex };
     last = {r, a, c, months};
+    $('img').disabled = false;
     $('save').disabled = saved || (r.anyFlag && !canSaveFlagged(r));
   }
 
@@ -898,6 +930,105 @@ en:{
       catch(e2){ toast(t.tSaveFail); }
     }
   }
+  // ---------- result → PNG image (drawn on canvas, works offline) ----------
+  const strip=(s)=>String(s==null?'':s).replace(/<br\s*\/?>/g,' ').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+  const COL={SAM:['#fde7ec','#D40E3E','#D40E3E'],MAM:['#fff6db','#7a5600','#F6B80F'],INFANT_RISK:['#fff6db','#7a5600','#F6B80F'],normal:['#e3f6f7','#00737d','#00A5B3'],unknown:['#f5f7fb','#5b6478','#5b6478']};
+  const PILL={r:['#fde7ec','#D40E3E'],y:['#fff6db','#7a5600'],t:['#e3f6f7','#00737d'],b:['#e7f0fa','#005EB8'],'':['#f5f7fb','#5b6478']};
+  function loadSvg(svg){ return new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null);
+    im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.includes('xmlns=')?svg:svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"')); }); }
+  async function renderImage(){
+    const t=T(), v=view, rtl=lang==='ar', W=1080, P=56, FF='"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+    try{ await document.fonts.ready; }catch(e){}
+    const cv=document.createElement('canvas'), x=cv.getContext('2d');
+    const set=(w,s,c)=>{ x.font=w+' '+s+'px '+FF; x.fillStyle=c; };
+    const R0=rtl? W-P : P; x.direction=rtl?'rtl':'ltr';
+    const wrap=(txt,maxW)=>{ const words=ISO(strip(txt)).split(' '), lines=[]; let cur='';
+      for(const w of words){ const tr=cur?cur+' '+w:w; if(x.measureText(tr).width>maxW && cur){ lines.push(cur); cur=w; } else cur=tr; } if(cur) lines.push(cur); return lines; };
+    const rr=(X,Y,w,h,r,fill,stroke)=>{ x.beginPath(); x.roundRect(X,Y,w,h,r); if(fill){x.fillStyle=fill;x.fill();} if(stroke){x.strokeStyle=stroke;x.lineWidth=3;x.stroke();} };
+    // measure pass: draw twice (first to compute height)
+    const draw=async(H)=>{
+      cv.width=W; cv.height=H; x.direction=rtl?'rtl':'ltr'; x.textBaseline='alphabetic';
+      x.fillStyle='#ffffff'; x.fillRect(0,0,W,H);
+      // header band
+      x.fillStyle='#001280'; x.fillRect(0,0,W,170);
+      const icon=document.querySelector('.brand .mk svg'); const im=icon? await loadSvg(icon.outerHTML):null;
+      const ix= rtl? W-P-110 : P; rr(ix,30,110,110,24,'#ffffff'); if(im) x.drawImage(im,ix+4,34,102,102);
+      x.textAlign= rtl?'right':'left'; const tx= rtl? W-P-136 : P+136;
+      set('700',44,'#ffffff'); x.fillText(t.appName,tx,86); set('500',24,'#cfd6f5'); x.fillText(t.imgTitle,tx,124);
+      let y=210;
+      // info grid (2 columns)
+      const info=[[t.imgVisit,$('vdate').value],[t.imgSite,$('site').value.trim()||'—'],[t.imgTeam,$('team').value.trim()||'—'],
+        [t.sex,v.sex==='M'?t.male:t.female],[t.age,v.age||'—'],
+        [t.weight,v.wt!=null?v.wt+' '+t.kg:'—'],[t.height,v.ht!=null?(v.ht+' '+t.cm+(v.pos?' · '+(v.pos==='L'?t.posL:t.posH):'')):'—'],
+        ['MUAC',v.mu!=null?v.mu+' '+t.mm:'—'],[t.imgOed,v.oed>0?['','+','++','+++'][v.oed]:t.no]];
+      const colW=(W-2*P-24)/2;
+      info.forEach((it,i)=>{ const col=i%2, row=Math.floor(i/2); const bx= rtl? W-P-colW-col*(colW+24) : P+col*(colW+24); const by=y+row*86;
+        rr(bx,by,colW,74,16,'#f5f7fb'); x.textAlign=rtl?'right':'left'; const lx= rtl? bx+colW-20 : bx+20;
+        set('600',19,'#5b6478'); x.fillText(it[0],lx,by+28); set('700',25,'#0b1020'); x.fillText(ISO(String(it[1])),lx,by+60); });
+      y += Math.ceil(info.length/2)*86 + 16;
+      // status box
+      const [bg,fg,bd]=COL[v.cls]||COL.unknown; x.font='700 40px '+FF; const tl=wrap(v.title,W-2*P-170); x.font='500 22px '+FF; const sl=wrap(v.sub,W-2*P-170);
+      const sh= 44 + tl.length*50 + sl.length*32; rr(P,y,W-2*P,sh,24,bg,bd);
+      const cx= rtl? W-P-70 : P+70; x.beginPath(); x.arc(cx,y+sh/2,42,0,Math.PI*2); x.fillStyle=bd; x.fill();
+      x.textAlign='center'; x.direction='ltr'; set('800',v.badge.length>3?20:24,(v.cls==='MAM'||v.cls==='INFANT_RISK')?'#3d2b00':'#ffffff'); x.fillText(v.badge,cx,y+sh/2+9); x.direction=rtl?'rtl':'ltr';
+      x.textAlign=rtl?'right':'left'; const sx= rtl? W-P-136 : P+136; let ty=y+64;
+      set('700',40,fg); tl.forEach(l=>{ x.fillText(l,sx,ty); ty+=50; }); set('500',22,'#5b6478'); sl.forEach(l=>{ x.fillText(l,sx,ty-8); ty+=32; });
+      y += sh + 28;
+      // WHZ gauge
+      if (v.whz!=null){ const gx=P, gw=W-2*P; set('600',20,'#5b6478'); x.textAlign=rtl?'right':'left'; x.fillText(t.gaugeT, rtl? W-P : P, y+6);
+        const segs=[[-4,-3,'#D40E3E'],[-3,-2,'#F6B80F'],[-2,2,'#00A5B3'],[2,3,'#F6B80F'],[3,4,'#D40E3E']]; const gy=y+24;
+        x.save(); x.beginPath(); x.roundRect(gx,gy,gw,18,9); x.clip(); segs.forEach(s=>{ x.fillStyle=s[2]; x.fillRect(gx+(s[0]+4)/8*gw,gy,(s[1]-s[0])/8*gw+1,18); }); x.restore();
+        const mx=gx+(Math.max(-4,Math.min(4,v.whz))+4)/8*gw; x.fillStyle='#ffffff'; x.fillRect(mx-6,gy-10,12,38); x.fillStyle='#001280'; x.fillRect(mx-3,gy-8,6,34);
+        x.direction='ltr'; x.textAlign='center'; set('500',17,'#5b6478'); [-4,-3,-2,-1,0,1,2,3,4].forEach(k=>x.fillText((k>0?'+':k<0?'−':'')+Math.abs(k), gx+(k+4)/8*gw, gy+50)); x.direction=rtl?'rtl':'ltr';
+        y += 96; }
+      // z table
+      set('600',19,'#5b6478'); x.textAlign=rtl?'right':'left';
+      const cName= rtl? W-P : P, cVal= W/2, cInt= rtl? P : W-P;
+      x.fillText(t.thInd,cName,y+20); x.textAlign='center'; x.fillText(t.thScore,cVal,y+20); x.textAlign=rtl?'left':'right'; x.fillText(t.thInt,cInt,y+20);
+      y+=36; x.fillStyle='#e3e7ef'; x.fillRect(P,y,W-2*P,2); y+=8;
+      v.rows.forEach(rw=>{ x.textAlign=rtl?'right':'left'; set('600',24,'#0b1020'); x.fillText(rw[0],cName,y+38); set('600',17,'#5b6478'); x.fillText(rw[1],cName,y+64);
+        x.textAlign='center'; x.direction='ltr'; set('800',30,'#0b1020'); x.fillText(f2(rw[2]),cVal,y+48); x.direction=rtl?'rtl':'ltr';
+        const [pc,pt]=rw[3]; const [pb,pf]=PILL[pc]||PILL['']; set('700',20,pf); const pw=x.measureText(ISO(pt)).width+32; const px= rtl? P : W-P-pw;
+        rr(px,y+20,pw,40,20,pb); x.textAlign='center'; x.fillStyle=pf; x.fillText(ISO(pt),px+pw/2,y+47);
+        y+=84; x.fillStyle='#e3e7ef'; x.fillRect(P,y-4,W-2*P,2); });
+      y+=20;
+      // notes
+      v.notes.forEach(n=>{ x.font='500 21px '+FF; const ls=wrap(n[1],W-2*P-48); const nh=24+ls.length*32;
+        const nb= n[0]==='e'?['#fde7ec','#8c0a2a']: n[0]==='w'?['#fff6db','#6b4b00']:['#e7f0fa','#0b3a73'];
+        rr(P,y,W-2*P,nh,16,nb[0]); set('500',21,nb[1]); x.textAlign=rtl?'right':'left'; let ly=y+40; ls.forEach(l=>{ x.fillText(l, rtl? W-P-24 : P+24, ly); ly+=32; }); y+=nh+12; });
+      // action
+      x.font='500 23px '+FF; const al=wrap(v.action,W-2*P-56); const ah=78+al.length*36;
+      rr(P,y,W-2*P,ah,18,'#f2f4fb'); x.fillStyle='#001280'; x.fillRect(rtl? W-P-8 : P, y, 8, ah);
+      set('700',22,'#001280'); x.textAlign=rtl?'right':'left'; const ax= rtl? W-P-32 : P+32; x.fillText(t.imgRef,ax,y+40);
+      set('500',23,'#0b1020'); let ay=y+78; al.forEach(l=>{ x.fillText(l,ax,ay); ay+=36; }); y+=ah+34;
+      // footer
+      x.fillStyle='#e3e7ef'; x.fillRect(P,y,W-2*P,2); y+=40; x.textAlign='center';
+      set('500',19,'#5b6478'); x.fillText(ISO('WHO Child Growth Standards 2006 · '+t.wFoot),W/2,y,W-2*P); y+=34;
+      set('700',20,'#001280'); x.fillText(t.devBy+' Mohammed Hammad · '+t.verL(APP_VERSION,new Date().getFullYear()).split(' · ')[0],W/2,y,W-2*P); y+=40;
+      return y;
+    };
+    const H=await draw(3000); await draw(Math.ceil(H));
+    return cv;
+  }
+  async function saveImage(){
+    const t=T(); if(!view) return; $('img').disabled=true;
+    try{
+      const cv=await renderImage(); const dataUrl=cv.toDataURL('image/png');
+      const fname='zscore_'+($('site').value.trim()||'result').replace(/[\s\/\\:*?"<>|]+/g,'_')+'_'+$('vdate').value+'_'+Date.now().toString().slice(-5)+'.png';
+      if (isNative){
+        const FS=window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem; const b64=dataUrl.split(',')[1];
+        try{ const st=await FS.checkPermissions(); if(st && st.publicStorage && st.publicStorage!=='granted') await FS.requestPermissions(); }catch(_){}
+        const tries=[['EXTERNAL_STORAGE','Pictures/Z-score/','Pictures/Z-score'],['DOCUMENTS','Z-score/','Documents/Z-score'],['EXTERNAL','Z-score/','Android/data/ps.mhmd.zscore/files/Z-score']];
+        for (const [dir,pre,label] of tries){ try{ await FS.writeFile({path:pre+fname,data:b64,directory:dir,recursive:true}); toast(t.imgSavedAt(label)); return; }catch(e){} }
+        toast(t.imgFail); return;
+      }
+      const a=document.createElement('a'); a.href=dataUrl; a.download=fname; document.body.appendChild(a); a.click(); a.remove(); toast(t.imgSaved);
+    }catch(e){ toast(t.imgFail); }
+    finally{ $('img').disabled=!view; }
+  }
+  $('img').addEventListener('click', saveImage);
+  window.__zsRenderImage = renderImage;
+
   $('wipe').addEventListener('click', (e)=>{ const b=e.currentTarget, t=T();
     if(b.dataset.c!=='1'){ b.dataset.c='1'; b.textContent=t.wipeConfirm; setTimeout(()=>{b.dataset.c='';b.textContent=T().wipe},3000); return; }
     store([]); render(); b.dataset.c=''; b.textContent=t.wipe; toast(t.tWiped); });
@@ -924,6 +1055,10 @@ en:{
   if (!isNative && !inFrame && !standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('ios').classList.add('on');
   if (!isNative && !inFrame && /android/i.test(navigator.userAgent)) $('apk').classList.add('on');
 
+  // splash wording in the saved language (the file's Arabic wording is the default)
+  if (lang==='en'){ const sp=document.getElementById('zs-splash'); if(sp){ const w=sp.querySelector('.zs-word'); w.dir='ltr';
+      w.innerHTML='<span dir="ltr" style="font-size:34px;font-weight:700;color:#00A5B3;line-height:1.2;letter-spacing:-0.01em">Z-score</span><span style="font-size:32px;font-weight:700;color:#001280;line-height:1.2">Calculator</span>';
+      sp.querySelector('.zs-tag').textContent=I18N.en.wTag; sp.setAttribute('aria-label','Loading Z-score Calculator'); } }
   applyLang(); route();
 })();
 </script>
