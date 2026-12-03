@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="حاسبة Z">
+<meta name="apple-mobile-web-app-title" content="حاسبة Z-score">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>حاسبة درجة Z الميدانية</title>
+<title>حاسبة Z-score</title>
 <style>
 :root{
   --navy:#001280; --blue:#005EB8; --teal:#00A5B3; --yellow:#F6B80F; --red:#D40E3E;
@@ -25,10 +25,11 @@ html,body{margin:0;background:var(--bg);color:var(--ink);
   -webkit-text-size-adjust:100%}
 body{padding-bottom:40px}
 .num,input[type=number],.mono{font-variant-numeric:tabular-nums}
-header{background:var(--navy);color:#fff;padding:calc(16px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 18px calc(18px + env(safe-area-inset-left))}
+header{background:var(--navy);color:#fff;padding:calc(16px + max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px))) calc(18px + env(safe-area-inset-right)) 18px calc(18px + env(safe-area-inset-left))}
 body{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 .hdr-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .inst{font:inherit;font-size:13px;font-weight:700;background:#fff;color:var(--navy);border:0;border-radius:999px;padding:9px 14px;cursor:pointer;min-height:40px;display:none}
+.inst{text-decoration:none}
 .inst.on{display:inline-flex;align-items:center;gap:6px}
 .upd{display:none;position:sticky;top:0;z-index:8;background:var(--teal);color:#fff;padding:10px 16px;font-size:14px;font-weight:600;text-align:center}
 .upd.on{display:block}.upd button{font:inherit;font-weight:800;margin-inline-start:10px;background:#fff;color:#00737d;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
@@ -145,10 +146,10 @@ footer{max-width:980px;margin:6px auto 0;padding:0 16px;font-size:11.5px;color:v
 <header>
   <div class="wrap">
     <div>
-      <h1>حاسبة درجة Z الميدانية</h1>
+      <h1>حاسبة Z-score</h1>
       <p>تقييم الحالة الغذائية للأطفال 0–59 شهراً</p>
     </div>
-    <div class="hdr-r"><span class="std">معايير WHO 2006 · يعمل بدون إنترنت</span><button class="inst" id="inst" type="button">⬇ تثبيت التطبيق</button></div>
+    <div class="hdr-r"><span class="std">معايير WHO 2006 · يعمل بدون إنترنت</span><button class="inst" id="inst" type="button">⬇ تثبيت التطبيق</button><a class="inst" id="apk" href="https://github.com/mhmdhammad90-dot/outreach-ops/releases/latest/download/hasibat-zscore.apk" rel="noopener">تطبيق أندرويد APK</a></div>
   </div>
 </header>
 
@@ -415,6 +416,7 @@ const Z = (() => {
   const $ = (id) => document.getElementById(id);
   const S = { sex:null, ageMode:'dob', pos:null, posAuto:true, oed:0 }; let saved=false;
   const KEY='zscore_field_records_v1', SKEY='zscore_field_session_v1';
+  const isNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform==='function' && window.Capacitor.isNativePlatform());
   let mem=[], canStore=true, last=null;
 
   // storage (guarded)
@@ -633,11 +635,26 @@ const Z = (() => {
     const cols=exportCols();
     const esc=(v)=>{ if(v==null) return ''; let s=String(v); if(typeof v==='string' && /^[=+\-@\t\r]/.test(s)) s="'"+s; return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s };
     const csv='﻿'+cols.map(c=>c[1]).join(',')+'\n'+list.map((x,i)=>cols.map(c=>esc(cellVal(x,c[0],i))).join(',')).join('\n');
+    const fname='zscore_'+($('site').value.trim()||'site').replace(/[\s\/\\:*?"<>|]+/g,'_')+'_'+$('vdate').value+'.csv';
+    if (isNative){ saveNative(fname, csv); return; }
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-    const a=document.createElement('a'); a.href=url; a.download='zscore_'+($('site').value.trim()||'site').replace(/\s+/g,'_')+'_'+$('vdate').value+'.csv';
+    const a=document.createElement('a'); a.href=url; a.download=fname;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
 
+  async function saveNative(fname, csv){
+    const FS = window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+    if (!FS){ toast('تعذّر الحفظ. استخدم زر النسخ'); return; }
+    try{
+      try{ const st=await FS.checkPermissions(); if(st && st.publicStorage && st.publicStorage!=='granted') await FS.requestPermissions(); }catch(_){}
+      await FS.writeFile({ path:'Z-score/'+fname, data:csv, directory:'DOCUMENTS', encoding:'utf8', recursive:true });
+      toast('حُفظ في مجلد Documents/Z-score');
+    }catch(e){
+      try{ await FS.writeFile({ path:'Z-score/'+fname, data:csv, directory:'EXTERNAL', encoding:'utf8', recursive:true });
+        toast('حُفظ في ملفات التطبيق: Android/data/ps.mhmd.zscore/files/Z-score'); }
+      catch(e2){ toast('تعذّر حفظ الملف. استخدم زر النسخ'); }
+    }
+  }
   $('wipe').addEventListener('click', (e)=>{ const b=e.currentTarget;
     if(b.dataset.c!=='1'){ b.dataset.c='1'; b.textContent='اضغط مرة أخرى للتأكيد'; setTimeout(()=>{b.dataset.c='';b.textContent='مسح السجل'},3000); return; }
     store([]); render(); b.dataset.c=''; b.textContent='مسح السجل'; toast('تم مسح السجل'); });
@@ -646,7 +663,7 @@ const Z = (() => {
   // ---- Installable app (PWA) ----
   const inFrame = (()=>{ try{ return window.self!==window.top }catch(e){ return true } })();
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
-  if (!inFrame && (location.protocol==='https:' || location.hostname==='localhost') && 'serviceWorker' in navigator){
+  if (!isNative && !inFrame && (location.protocol==='https:' || location.hostname==='localhost') && 'serviceWorker' in navigator){
     navigator.serviceWorker.register('sw.js').then(reg=>{
       const offer=(w)=>{ if(!w) return; $('upd').classList.add('on'); $('updBtn').onclick=()=>w.postMessage('skipWaiting'); };
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
@@ -661,7 +678,9 @@ const Z = (() => {
   window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferred=e; if(!standalone) $('inst').classList.add('on'); });
   $('inst').addEventListener('click', async ()=>{ if(!deferred) return; deferred.prompt(); try{ await deferred.userChoice }catch(e){} deferred=null; $('inst').classList.remove('on'); });
   window.addEventListener('appinstalled', ()=>{ $('inst').classList.remove('on'); toast('تم تثبيت التطبيق ✓'); });
-  if (!inFrame && !standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('ios').classList.add('on');
+  if (!isNative && !inFrame && !standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('ios').classList.add('on');
+  if (!isNative && !inFrame && /android/i.test(navigator.userAgent)) $('apk').classList.add('on');
+  if (isNative) { try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){} }
 
   render(); run();
 })();

@@ -1,0 +1,109 @@
+name: Build Z-score Android app
+
+# Builds the Android app (APK for direct install + AAB for Google Play)
+# from zscore/index.html and publishes both on the GitHub Releases page.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'zscore/**'
+      - 'zscore-android/**'
+      - '.github/workflows/zscore-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zscore-android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: zscore-android
+    steps:
+      - name: Check signing secrets
+        working-directory: .
+        env:
+          KS: ${{ secrets.ZSCORE_KEYSTORE_B64 }}
+          PW: ${{ secrets.ZSCORE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::error::Add the repository secrets ZSCORE_KEYSTORE_B64 and ZSCORE_KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions), then re-run this workflow."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: zscore-android/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install and sync web app into Android project
+        run: |
+          npm ci --no-audit --no-fund
+          npm run sync
+
+      - name: Prepare signing key
+        env:
+          KS: ${{ secrets.ZSCORE_KEYSTORE_B64 }}
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/zscore-release.p12"
+          echo "ZSCORE_KEYSTORE_FILE=$RUNNER_TEMP/zscore-release.p12" >> "$GITHUB_ENV"
+
+      - name: Version
+        run: |
+          echo "VERSION_NAME=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - name: Build signed APK and AAB
+        working-directory: zscore-android/android
+        env:
+          ZSCORE_KEYSTORE_PASSWORD: ${{ secrets.ZSCORE_KEYSTORE_PASSWORD }}
+          ZSCORE_KEY_ALIAS: zscore
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease \
+            -PappVersionCode="$VERSION_CODE" -PappVersionName="$VERSION_NAME"
+
+      - name: Collect and verify outputs
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/hasibat-zscore.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/hasibat-zscore.aab
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs dist/hasibat-zscore.apk | head -5
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hasibat-zscore-${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}
+          path: zscore-android/dist/*
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: zscore-v${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}
+          name: حاسبة Z-score ${{ env.VERSION_NAME }} (build ${{ env.VERSION_CODE }})
+          make_latest: true
+          body: |
+            **حاسبة Z-score** — تطبيق أندرويد لتقييم الحالة الغذائية للأطفال 0–59 شهراً (معايير WHO 2006).
+
+            - `hasibat-zscore.apk`: للتثبيت المباشر على الهاتف.
+            - `hasibat-zscore.aab`: للرفع على Google Play.
+
+            رابط ثابت لآخر نسخة:
+            https://github.com/${{ github.repository }}/releases/latest/download/hasibat-zscore.apk
+          files: |
+            zscore-android/dist/hasibat-zscore.apk
+            zscore-android/dist/hasibat-zscore.aab

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">حاسبة Z-score</string>
+    <string name="title_activity_main">حاسبة Z-score</string>
+    <string name="package_name">ps.mhmd.zscore</string>
+    <string name="custom_url_scheme">ps.mhmd.zscore</string>
+</resources>
