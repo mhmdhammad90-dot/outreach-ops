@@ -1,6 +1,6 @@
 // Service worker — حاسبة درجة Z الميدانية
 // Bump VERSION on every release so phones pick up the update.
-const VERSION = 'zscore-v1.1.1';
+const VERSION = 'zscore-v1.2.0';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
