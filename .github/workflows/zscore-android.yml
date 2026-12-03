@@ -28,11 +28,10 @@ jobs:
       - name: Check signing secrets
         working-directory: .
         env:
-          KS: ${{ secrets.ZSCORE_KEYSTORE_B64 }}
           PW: ${{ secrets.ZSCORE_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KS" ] || [ -z "$PW" ]; then
-            echo "::error::Add the repository secrets ZSCORE_KEYSTORE_B64 and ZSCORE_KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions), then re-run this workflow."
+          if [ -z "$PW" ]; then
+            echo "::error::Add the repository secret ZSCORE_KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions), then re-run this workflow."
             exit 1
           fi
 
@@ -55,11 +54,8 @@ jobs:
           npm run sync
 
       - name: Prepare signing key
-        env:
-          KS: ${{ secrets.ZSCORE_KEYSTORE_B64 }}
-        run: |
-          echo "$KS" | base64 -d > "$RUNNER_TEMP/zscore-release.p12"
-          echo "ZSCORE_KEYSTORE_FILE=$RUNNER_TEMP/zscore-release.p12" >> "$GITHUB_ENV"
+        # The keystore is committed in encrypted PKCS12 form; only its password is a secret.
+        run: echo "ZSCORE_KEYSTORE_FILE=$GITHUB_WORKSPACE/zscore-android/signing/zscore-release.p12" >> "$GITHUB_ENV"
 
       - name: Version
         run: |

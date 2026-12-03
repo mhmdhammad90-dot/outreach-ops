@@ -3,5 +3,3 @@ www/
 android/app/src/main/assets/public/
 *.jks
 *.keystore
-*.p12
-signing/
