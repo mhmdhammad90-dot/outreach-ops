@@ -2,7 +2,7 @@
 // Online: always load the newest page from the network (so updates appear at once).
 // Offline: fall back to the stored copy, so the app keeps working in the field.
 // Bump VERSION on every release.
-const VERSION = 'zscore-v1.5.1';
+const VERSION = 'zscore-v1.6.0';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
