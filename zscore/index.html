@@ -188,6 +188,9 @@ table.z td.v{direction:ltr;text-align:center;font-weight:800;font-size:16px;whit
 .refw b{font-size:15px;direction:ltr;display:block}
 .action{margin-top:12px;padding:12px 14px;border-radius:10px;border-inline-start:4px solid var(--navy);background:#f2f4fb;font-size:13.5px;line-height:1.8}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ration{margin-top:10px;background:#f7f9fd;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.ration summary{font-size:13.5px}
+.ration ul{margin:6px 0;padding-inline-start:18px;font-size:13px;line-height:1.8}
 .btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:11px;padding:12px 16px;cursor:pointer;min-height:46px}
 .btn.p{background:var(--navy);color:#fff;flex:1}
 .btn.s{background:#fff;border:1.5px solid var(--line);color:var(--navy)}
@@ -323,6 +326,10 @@ footer{max-width:980px;margin:6px auto 0;padding:0 16px;font-size:11.5px;color:v
         <div class="unit-in"><input id="wt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.0"><span data-i="kg"></span></div></div>
       <div class="field"><label for="ht" data-i="height"></label>
         <div class="unit-in"><input id="ht" type="text" inputmode="decimal" autocomplete="off" placeholder="0.0"><span data-i="cm"></span></div></div>
+    </div>
+    <div class="field" id="clothBox" hidden><span class="lbl" data-i="cloth"></span>
+      <div class="seg" id="cloth"><button type="button" data-v="0" class="on" data-i="no"></button><button type="button" data-v="1" data-i="clothYes"></button></div>
+      <div class="hint" data-i="clothHint"></div>
     </div>
     <div class="field" id="posBox"><span class="lbl" data-i="pos"></span>
       <div class="seg" id="pos"><button type="button" data-v="L" data-i="posL"></button><button type="button" data-v="H" data-i="posH"></button></div>
@@ -533,6 +540,8 @@ const Z = (() => {
     return { L: ip(tbl.L), M: ip(tbl.M), S: ip(tbl.S) };
   }
   /** inp: { sex, ageMonths (decimal), weight, height, oedema, muac } */
+  // MUAC enrolment cut-offs by completed years (Gaza guideline Aug 2026, Table 2): [SAM below, MAM below]
+  const MUAC_517 = {5:[130,140],6:[135,145],7:[140,150],8:[150,155],9:[155,160],10:[160,170],11:[165,175],12:[170,180],13:[175,190],14:[180,200],15:[185,205],16:[195,210],17:[200,210]};
   function compute07(inp) {
     const out = { group: 'older', bmi: null, baz: null, haz: null, waz: null, flags: {}, notes: [], ref: {} };
     const age = inp.ageMonths;
@@ -550,47 +559,90 @@ const Z = (() => {
     if (out.waz != null) out.flags.waz = out.waz > 5 || out.waz < -6;
     if (out.baz != null) out.flags.baz = Math.abs(out.baz) > 5;
     out.anyFlag = Object.values(out.flags).some(Boolean);
-    const c = { acute: 'unknown', reasons: [], stunting: null, underweight: null, overweight: null, drivenByWeight: false };
+    // Classification — Gaza outpatient guideline for children 5–17 years (Aug 2026) + manager's rule:
+    // z < −3 → SAM, −3 ≤ z < −2 → MAM, for BMI-for-age and (5–10 y) weight-for-age; MUAC by age (Table 2).
+    const c = { acute: 'unknown', reasons: [], stunting: null, underweight: null, overweight: null, drivenByWeight: false, muacClass: null };
     const bazOk = out.baz != null && !out.flags.baz;
+    const wazOk = out.waz != null && !out.flags.waz;
+    const yrs = age != null ? Math.floor(age / 12) : null;
+    const MU = MUAC_517[yrs];
+    let sev = 0; // 0 none, 1 MAM, 2 SAM
+    const hit = (lvl, why, weightBased) => { if (lvl > sev) sev = lvl; c.reasons.push(why); if (weightBased) c.drivenByWeight = true; };
     if (inp.oedema) { c.acute = 'OEDEMA'; c.reasons.push('oedema'); }
-    else if (bazOk) {
-      if (out.baz < -3) { c.acute = 'SEV_THIN'; c.reasons.push('baz<-3'); }
-      else if (out.baz < -2) { c.acute = 'THIN'; c.reasons.push('baz<-2'); }
-      else if (out.baz > 2) { c.acute = 'OBESE'; c.reasons.push('baz>2'); }
-      else if (out.baz > 1) { c.acute = 'OVER'; c.reasons.push('baz>1'); }
-      else c.acute = 'normal';
-      c.drivenByWeight = true;
+    else {
+      if (bazOk) { if (out.baz < -3) hit(2, 'baz<-3', true); else if (out.baz < -2) hit(1, 'baz<-2', true); }
+      if (wazOk) { if (out.waz < -3) hit(2, 'waz<-3', true); else if (out.waz < -2) hit(1, 'waz<-2', true); }
+      if (inp.muac != null && MU) {
+        if (inp.muac < MU[0]) { hit(2, 'muac_sam', false); c.muacClass = 'SAM'; }
+        else if (inp.muac < MU[1]) { hit(1, 'muac_mam', false); c.muacClass = 'MAM'; }
+        else c.muacClass = 'normal';
+      }
+      if (sev === 2) c.acute = 'SAM';
+      else if (sev === 1) c.acute = 'MAM';
+      else if (bazOk && out.baz > 2) { c.acute = 'OBESE'; c.reasons.push('baz>2'); }
+      else if (bazOk && out.baz > 1) { c.acute = 'OVER'; c.reasons.push('baz>1'); }
+      else if (bazOk || wazOk || (inp.muac != null && MU)) c.acute = 'normal';
+      // the SAM/MAM result stands on MUAC alone when the weight-based indicator is flagged
+      if (sev && c.reasons.every((r) => r.startsWith('muac'))) c.drivenByWeight = false;
     }
+    // boys ≥ 14 y within 2 mm above the screening cut-off: refer for full assessment (guideline note)
+    if (inp.muac != null && MU && inp.sex === 'M' && yrs >= 14 && inp.muac >= MU[1] && inp.muac < MU[1] + 2) out.notes.push('muac_borderline_boy');
     if (out.haz != null && !out.flags.haz) c.stunting = out.haz < -3 ? 'severe' : out.haz < -2 ? 'moderate' : 'none';
-    if (out.waz != null && !out.flags.waz) c.underweight = out.waz < -3 ? 'severe' : out.waz < -2 ? 'moderate' : 'none';
+    if (wazOk) c.underweight = out.waz < -3 ? 'severe' : out.waz < -2 ? 'moderate' : 'none';
     if (bazOk) c.overweight = out.baz > 2 ? 'obese' : out.baz > 1 ? 'overweight' : 'none';
     out.classif = c;
     return out;
   }
 
-  return { compute, compute07, lms07, ageDaysFromDates, lms, zRaw, zRestricted, valAt, DAYS_PER_MONTH };
+  return { MUAC_517, compute, compute07, lms07, ageDaysFromDates, lms, zRaw, zRestricted, valAt, DAYS_PER_MONTH };
 })();
 
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 // Arabic number agreement: 1 سنة، سنتان، 3–10 سنوات، 11+ سنة
 const arN=(n,one,two,few,many)=> n===1?one : n===2?two : (n>=3&&n<=10)? n+' '+few : n+' '+many;
 const arY=(n)=> n===0?'0 سنة' : arN(n,'سنة واحدة','سنتان','سنوات','سنة');
 const arM=(n)=> n===0?'0 شهر' : arN(n,'شهر واحد','شهران','أشهر','شهراً');
 const arD=(n)=> n===0?'0 يوم' : arN(n,'يوم واحد','يومان','أيام','يوماً');
+// Outpatient rations, Gaza guideline for children 5–17 years (Aug 2026), Tables 3 (MAM) and 4 (SAM)
+const RATIONS = {
+ ar:{ MAM:{'5-9':['أ: عبوة بسكويت عالي الطاقة HEB يومياً (14 عبوة كل أسبوعين)','ب: نحو 100 غ يومياً SuperCereal Plus (كيس 1.5 كغ كل أسبوعين)','ج: قطعتا BP5 يومياً (28 قطعة كل أسبوعين ≈ 3 علب)','د: بالتناوب يوماً بيوم: عبوة HEB أو قطعتا BP5 (علبتا BP5 و7 عبوات HEB)'],
+            '10-14':['أ: عبوتا HEB يومياً (28 عبوة كل أسبوعين)','ب: نحو 200 غ يومياً SuperCereal Plus (كيسان كل أسبوعين)','ج: 3 قطع BP5 يومياً (42 قطعة ≈ 5 علب)','د: عبوة HEB و100 غ SuperCereal Plus يومياً (كيس و14 عبوة HEB)'],
+            '15-17':['أ: 3 عبوات HEB يومياً (42 عبوة كل أسبوعين)','ب: نحو 300 غ يومياً SuperCereal Plus (3 أكياس كل أسبوعين)','ج: 5 قطع BP5 يومياً (70 قطعة ≈ 8 علب)','د: قطعة BP5 وعبوة HEB و100 غ SuperCereal Plus يومياً (علبة BP5 و14 عبوة HEB وكيس)']},
+      SAM:{'5-9':['أ: كيسا RUTF يومياً (28 كل أسبوعين) + عبوة HEB يومياً (14)','ب: قطعتا BP5 يومياً (28 ≈ 3 علب) + عبوة HEB يومياً (14)','ج: كيس RUTF وعبوة HEB وقطعتا BP5 يومياً (14 RUTF و14 HEB وعلبتا BP5)','د: 3 عبوات HEB يومياً (42 كل أسبوعين)'],
+            '10-14':['أ: كيسا RUTF يومياً (28) + عبوتا HEB يومياً (28)','ب: قطعتا BP5 يومياً (28 ≈ 3 علب) + عبوتا HEB يومياً (28)','ج: كيس RUTF وعبوتا HEB وقطعتا BP5 يومياً (14 RUTF و28 HEB وعلبتا BP5)','د: 4 عبوات HEB يومياً (56 كل أسبوعين)'],
+            '15-17':['أ: كيسا RUTF يومياً (28) + 3 عبوات HEB يومياً (42)','ب: قطعتا BP5 يومياً (28 ≈ 3 علب) + 3 عبوات HEB يومياً (42)','ج: كيسا RUTF وعبوتا HEB وقطعتا BP5 يومياً (28 RUTF و28 HEB وعلبتا BP5)','د: 5 عبوات HEB يومياً (70 كل أسبوعين)']}},
+ en:{ MAM:{'5-9':['A: 1 packet high-energy biscuits (HEB) per day (14 every two weeks)','B: about 100 g/day SuperCereal Plus (one 1.5 kg bag every two weeks)','C: 2 BP5 bars/day (28 every two weeks ≈ 3 packs)','D: alternate days 1 HEB packet or 2 BP5 bars (2 boxes BP5 and 7 HEB)'],
+            '10-14':['A: 2 HEB packets/day (28 every two weeks)','B: about 200 g/day SuperCereal Plus (2 bags every two weeks)','C: 3 BP5 bars/day (42 ≈ 5 packs)','D: 1 HEB packet and 100 g SuperCereal Plus per day (1 bag and 14 HEB)'],
+            '15-17':['A: 3 HEB packets/day (42 every two weeks)','B: about 300 g/day SuperCereal Plus (3 bags every two weeks)','C: 5 BP5 bars/day (70 ≈ 8 packs)','D: 1 BP5 bar, 1 HEB and 100 g SuperCereal Plus per day (1 box BP5, 14 HEB, 1 bag)']},
+      SAM:{'5-9':['A: 2 RUTF sachets/day (28 every two weeks) + 1 HEB packet/day (14)','B: 2 BP5 bars/day (28 ≈ 3 packs) + 1 HEB packet/day (14)','C: 1 RUTF, 1 HEB and 2 BP5 bars per day (14 RUTF, 14 HEB, 2 packs BP5)','D: 3 HEB packets/day (42 every two weeks)'],
+            '10-14':['A: 2 RUTF sachets/day (28) + 2 HEB packets/day (28)','B: 2 BP5 bars/day (28 ≈ 3 packs) + 2 HEB packets/day (28)','C: 1 RUTF, 2 HEB and 2 BP5 bars per day (14 RUTF, 28 HEB, 2 boxes BP5)','D: 4 HEB packets/day (56 every two weeks)'],
+            '15-17':['A: 2 RUTF sachets/day (28) + 3 HEB packets/day (42)','B: 2 BP5 bars/day (28 ≈ 3 packs) + 3 HEB packets/day (42)','C: 2 RUTF, 2 HEB and 2 BP5 bars per day (28 RUTF, 28 HEB, 2 boxes BP5)','D: 5 HEB packets/day (70 every two weeks)']}}
+};
+const ageBand = (yrs)=> yrs==null? '' : yrs<=9? '5-9' : yrs<=14? '10-14' : '15-17';
 const I18N = {
 ar:{
   wm1:'حاسبة', wTag:'تقييم نمو الأطفال وفق معايير WHO',
   appName:'حاسبة Z-score', tagline:'تقييم الحالة الغذائية للأطفال واليافعين 0–19 سنة',
-  grp:'الفئة العمرية', grpU5:'أقل من 5 سنوات', grpO5:'من 5 إلى 19 سنة',
-  grpHintU5:'0–59 شهراً · معايير WHO 2006 (الوزن مقابل الطول WHZ وMUAC)', grpHintO5:'5–19 سنة · مرجع WHO 2007 (BMI مقابل العمر)',
-  eU5:'العمر أقل من 5 سنوات. اختر فئة «أقل من 5 سنوات».', e19:'العمر 19 سنة أو أكثر. الحاسبة تغطي حتى 19 سنة.', eNeedAge:'أدخل العمر: مؤشرات هذه الفئة كلها تعتمد على العمر.',
+  grp:'الفئة العمرية', grpU5:'أقل من 5 سنوات', grpO5:'من 5 إلى 17 سنة',
+  grpHintU5:'0–59 شهراً · معايير WHO 2006 (الوزن مقابل الطول WHZ وMUAC)', grpHintO5:'5–17 سنة · دليل غزة آب 2026: BMI مقابل العمر، والوزن مقابل العمر حتى 10 سنوات، وMUAC حسب العمر (مرجع WHO 2007)',
+  eU5:'العمر أقل من 5 سنوات. اختر فئة «أقل من 5 سنوات».', e19:'العمر 18 سنة أو أكثر. الدليل يغطي الأطفال حتى عيد ميلادهم الـ18.', eNeedAge:'أدخل العمر: مؤشرات هذه الفئة كلها تعتمد على العمر.',
   eW2:'الوزن يجب أن يكون بين 8 و 200 كغ.', eH2:'الطول يجب أن يكون بين 80 و 220 سم.', eMu2:'MUAC بالمليمتر، بين 70 و 450.',
   stSev:'شديد', stMod:'متوسط',
   bazN:'BMI مقابل العمر', gaugeB:'موقع الطفل على منحنى BMI مقابل العمر', bmiL:'مؤشر كتلة الجسم BMI', bmiU:'كغ/م²',
-  refB:'قيم BMI المرجعية لهذا العمر:', pSevT:'نحافة شديدة', pThin:'نحافة', pOver1:'زيادة وزن', pObese2:'سمنة',
+  refB:'قيم BMI المرجعية لهذا العمر:', pSevT:'SAM · نحافة شديدة', pThin:'MAM · نحافة', pOver1:'زيادة وزن', pObese2:'سمنة',
   oOed:'وذمة ثنائية: إحالة عاجلة', oSev:'نحافة شديدة', oThin:'نحافة', oNorm:'BMI طبيعي للعمر', oOver:'زيادة وزن', oObese:'سمنة',
-  R07:{'oedema':'وذمة ثنائية','baz<-3':'BMI مقابل العمر أقل من −3','baz<-2':'BMI مقابل العمر أقل من −2','baz>1':'BMI مقابل العمر أعلى من +1','baz>2':'BMI مقابل العمر أعلى من +2'},
+  R07:{'oedema':'وذمة ثنائية','baz<-3':'BMI مقابل العمر أقل من −3','baz<-2':'BMI مقابل العمر أقل من −2','waz<-3':'الوزن مقابل العمر أقل من −3','waz<-2':'الوزن مقابل العمر أقل من −2','muac_sam':'MUAC أقل من حد SAM لعمره','muac_mam':'MUAC أقل من حد MAM لعمره','baz>1':'BMI مقابل العمر أعلى من +1','baz>2':'BMI مقابل العمر أعلى من +2'},
+  cloth:'ملابس شتوية لا يمكن خلعها؟', clothYes:'نعم، اخصم وزنها', clothHint:'حسب الدليل: يُخصم 300 غ تحت 10 سنوات و400 غ من 10 سنوات فأكثر، ويُسجَّل الخصم.',
+  nCloth:(g,w)=>'خُصم '+g+' غ لوزن الملابس (الوزن المستخدم '+w+' كغ).',
+  muacLine:(y,v,s,m)=>'MUAC '+v+' ملم · حدود عمر '+arY(y)+': SAM أقل من '+s+'، MAM أقل من '+m+' ملم',
+  nBorder:'ولد عمره 14 سنة فأكثر وMUAC ضمن 2 ملم فوق حد الإحالة: يُحال لتقييم كامل حسب الدليل.',
+  rationT:'الحصة الغذائية الخارجية حسب دليل غزة (اختر خياراً واحداً)', rationProt:'لكل أسرة حصة حماية: كيسان SuperCereal (1.5 كغ) لمنع مشاركة حصة الطفل.',
+  a07OedSC:'<b>وذمة ثنائية: إحالة فورية للعلاج الداخلي</b> إلى <b>مركز الاستقرار</b> (للأطفال حتى 12 سنة)، مع نموذج الإحالة.',
+  a07OedIM:'<b>وذمة ثنائية: إحالة فورية للعلاج الداخلي</b> إلى <b>قسم الباطنة</b> في المستشفى (فوق 12 سنة)، مع نموذج الإحالة.',
+  a07SAM:'<b>إدخال برنامج علاج SAM الخارجي للأطفال 5–17 سنة</b> حسب دليل غزة. أجرِ اختبار الشهية؛ عند فشله أو وجود علامات خطر (تشنجات، جفاف، انخفاض السكر أو الحرارة، صدمة) يُثبَّت الطفل ويُحال للتنويم: مركز الاستقرار حتى 12 سنة، وقسم الباطنة فوقها. سجّل مقدم الرعاية في برنامج التحويلات النقدية، والمتابعة كل أسبوعين.',
+  a07MAM:'<b>إدخال برنامج المكملات الغذائية الخارجي (MAM) للأطفال 5–17 سنة</b> حسب دليل غزة، مع إرشاد غذائي لمقدم الرعاية. سجّل مقدم الرعاية في برنامج التحويلات النقدية، والمتابعة كل أسبوعين.',
+  a07Norm2:'لا يستوفي معايير الإدخال. يُعطى <b>حصة تحفيز/حماية لمدة أسبوعين</b> (مثل Supercereal) تقديراً لحضوره الفحص، مع رسائل التغذية الصحية.',
   n07Waz:'الوزن مقابل العمر لا يُحسب بعد 10 سنوات (WHO 2007)، والمؤشر المعتمد هو BMI مقابل العمر.',
   n07Mu:'لا توجد حدود MUAC معتمدة من WHO لهذه الفئة. يُسجَّل MUAC للمتابعة فقط وفق البروتوكول المحلي.',
   n07Oed:'مع وجود الوذمة لا يُحسب BMI ولا الوزن مقابل العمر لأن الاحتباس المائي يرفع الوزن.',
@@ -627,7 +679,7 @@ ar:{
   rulesT:'قواعد القياس الدقيق (معايير SMART)',
   rules:'<li><b>الوزن:</b> ميزان دقته 100 غ، يُصفَّر قبل كل طفل، والطفل بأقل ملابس ممكنة وبدون حفاض.</li><li><b>الطول:</b> شخصان دائماً. تحت سنتين (أو أقصر من 87 سم إذا جُهل العمر) يقاس مستلقياً، ومن سنتين فأكثر واقفاً. اقرأ لأقرب 0.1 سم.</li><li>إذا قيس الطفل بالطريقة الخطأ تصحّح الحاسبة تلقائياً بـ 0.7 سم حسب WHO.</li><li><b>MUAC:</b> على الذراع اليسرى في منتصف المسافة بين الكتف والمرفق، والذراع مسترخية، والشريط ملامس دون ضغط. اقرأ لأقرب 1 ملم.</li><li><b>الوذمة:</b> اضغط بالإبهامين على ظهر القدمين 3 ثوانٍ. تُعدّ موجودة فقط إذا بقيت الحفرة في القدمين معاً. الدرجة: + القدمان فقط، ++ القدمان والساقان أو اليدان، +++ معمّمة تشمل الوجه.</li><li><b>العمر:</b> من شهادة الميلاد أو بطاقة التطعيم. عند غيابها استخدم تقويم الأحداث المحلية.</li><li>أي نتيجة معلّمة "غير منطقية" تعني: أعد القياس قبل الحفظ.</li>',
   classT:'معايير التصنيف المستخدمة',
-  classif:'<li><b>SAM:</b> WHZ أقل من −3، أو MUAC أقل من 115 ملم (6–59 شهراً)، أو وذمة ثنائية.</li><li><b>MAM:</b> WHZ من −3 إلى أقل من −2، أو MUAC من 115 إلى أقل من 125 ملم.</li><li><b>رضّع تحت 6 أشهر:</b> لا يُصنَّفون بحدود MUAC للأطفال الأكبر. WHZ أو WAZ أقل من −2 تعني "معرّض لخطر ضعف النمو" (WHO 2023)، وكذلك MUAC أقل من 110 ملم من عمر 6 أسابيع، ويُحال وفق نهج MAMI.</li><li><b>مركز الاستقرار (SC):</b> مضاعفات طبية، فشل اختبار الشهية، وذمة +++، أو وذمة مع هزال شديد.</li><li><b>التقزم:</b> HAZ أقل من −2 (شديد: أقل من −3). <b>نقص الوزن:</b> WAZ أقل من −2 (شديد: أقل من −3).</li><li><b>زيادة الوزن:</b> WHZ أعلى من +2، و<b>السمنة:</b> أعلى من +3.</li><li>مع الوذمة لا يُحسب WAZ ولا WHZ لأن الوزن مضلّل.</li><li><b>من 5 إلى 19 سنة (WHO 2007):</b> BMI مقابل العمر أقل من −3 نحافة شديدة، ومن −3 إلى أقل من −2 نحافة، وأعلى من +1 زيادة وزن، وأعلى من +2 سمنة. الطول مقابل العمر أقل من −2 تقزم. الوزن مقابل العمر حتى 10 سنوات فقط.</li>',
+  classif:'<li><b>SAM:</b> WHZ أقل من −3، أو MUAC أقل من 115 ملم (6–59 شهراً)، أو وذمة ثنائية.</li><li><b>MAM:</b> WHZ من −3 إلى أقل من −2، أو MUAC من 115 إلى أقل من 125 ملم.</li><li><b>رضّع تحت 6 أشهر:</b> لا يُصنَّفون بحدود MUAC للأطفال الأكبر. WHZ أو WAZ أقل من −2 تعني "معرّض لخطر ضعف النمو" (WHO 2023)، وكذلك MUAC أقل من 110 ملم من عمر 6 أسابيع، ويُحال وفق نهج MAMI.</li><li><b>مركز الاستقرار (SC):</b> مضاعفات طبية، فشل اختبار الشهية، وذمة +++، أو وذمة مع هزال شديد.</li><li><b>التقزم:</b> HAZ أقل من −2 (شديد: أقل من −3). <b>نقص الوزن:</b> WAZ أقل من −2 (شديد: أقل من −3).</li><li><b>زيادة الوزن:</b> WHZ أعلى من +2، و<b>السمنة:</b> أعلى من +3.</li><li>مع الوذمة لا يُحسب WAZ ولا WHZ لأن الوزن مضلّل.</li><li><b>من 5 إلى 17 سنة (دليل غزة آب 2026، مرجع WHO 2007):</b> <b>SAM</b> إذا كان BMI مقابل العمر أو الوزن مقابل العمر (5–10 سنوات) أقل من −3، أو MUAC أقل من حد SAM لعمره. <b>MAM</b> من −3 إلى أقل من −2، أو MUAC أقل من حد MAM. حدود MUAC (SAM/MAM ملم): 5 سنوات 130/140، 6: 135/145، 7: 140/150، 8: 150/155، 9: 155/160، 10: 160/170، 11: 165/175، 12: 170/180، 13: 175/190، 14: 180/200، 15: 185/205، 16: 195/210، 17: 200/210. الوذمة: إحالة للتنويم (مركز الاستقرار حتى 12 سنة، الباطنة فوقها). BMI أعلى من +1 زيادة وزن، وأعلى من +2 سمنة.</li>',
   footer:'الحسابات بطريقة LMS على جداول WHO Child Growth Standards 2006 اليومية (العمر باليوم والطول كل 0.1 سم) للأطفال دون 5 سنوات، وعلى مرجع WHO Growth Reference 2007 من 5 إلى 19 سنة كما في WHO AnthroPlus، مع حساب Z المقيّد خارج ±3 وعلامات القيم غير المنطقية كما في WHO Anthro. هذه الأداة تساعد الفرز الميداني ولا تغني عن البروتوكول الوطني المعتمد في كلستر التغذية ولا عن التقييم الطبي.',
   thInd:'المؤشر', thScore:'الدرجة', thInt:'التفسير',
   whzN:'الوزن مقابل الطول', hazN:'الطول مقابل العمر', wazN:'الوزن مقابل العمر', mfazN:'MUAC مقابل العمر',
@@ -652,7 +704,7 @@ ar:{
   actInf:'<b>إحالة لتقييم MAMI</b> (الرضيع والأم والرضاعة). يُحال للعلاج الداخلي إذا وُجدت علامات خطر أو مضاعفات أو فقدان وزن حديث أو عدم قدرة على الرضاعة بفعالية.',
   actNorm:'لا حاجة لإحالة علاجية. قدّم رسائل IYCF والمكملات الوقائية إذا كان الطفل مؤهلاً، وتابع الفحص الدوري.',
   actInc:'أكمل البيانات الناقصة للحصول على تصنيف.', actRem:'يوجد قياس غير منطقي. أعد قياس الطفل (الوزن والطول) وتأكد من العمر قبل اتخاذ أي قرار أو حفظ النتيجة.',
-  eDob:'تاريخ الميلاد بعد تاريخ الزيارة.', e60:'العمر 5 سنوات أو أكثر. اختر فئة «من 5 إلى 19 سنة».', eMon:'العمر بالأشهر غير صحيح.',
+  eDob:'تاريخ الميلاد بعد تاريخ الزيارة.', e60:'العمر 5 سنوات أو أكثر. اختر فئة «من 5 إلى 17 سنة».', eMon:'العمر بالأشهر غير صحيح.',
   eW:'الوزن يجب أن يكون بين 0.5 و 40 كغ.', eH:'الطول يجب أن يكون بين 38 و 130 سم.', eMu:'MUAC بالمليمتر، بين 70 و 250 (مثال: 12.3 سم = 123 ملم).',
   ageL:'العمر: ', ageT:(y,m,d)=>[y?arY(y):'',(m||!y)?arM(m):''].filter(Boolean).join(' و ')+' ('+arD(d)+')',
   tSaved:'تم حفظ القياس ✓', tTemp:'حُفظ مؤقتاً فقط. صدّر البيانات قبل إغلاق الصفحة', tNoCopy:'لا توجد بيانات للنسخ', tCopied:'تم النسخ. الصقه في Excel',
@@ -664,15 +716,25 @@ ar:{
 en:{
   wm1:'Calculator', wTag:'Child growth assessment by WHO standards',
   appName:'Z-score Calculator', tagline:'Nutritional status of children & adolescents 0–19 years',
-  grp:'Age group', grpU5:'Under 5 years', grpO5:'5 to 19 years',
-  grpHintU5:'0–59 months · WHO 2006 standards (WHZ and MUAC)', grpHintO5:'5–19 years · WHO 2007 reference (BMI-for-age)',
-  eU5:'Age is under 5 years. Choose the «Under 5 years» group.', e19:'Age is 19 years or more. The calculator covers up to 19 years.', eNeedAge:'Enter the age: all indicators in this group depend on age.',
+  grp:'Age group', grpU5:'Under 5 years', grpO5:'5 to 17 years',
+  grpHintU5:'0–59 months · WHO 2006 standards (WHZ and MUAC)', grpHintO5:'5–17 years · Gaza guideline Aug 2026: BMI-for-age, weight-for-age up to 10 years, and MUAC by age (WHO 2007 reference)',
+  eU5:'Age is under 5 years. Choose the «Under 5 years» group.', e19:'Age is 18 years or more. The guideline covers children until their 18th birthday.', eNeedAge:'Enter the age: all indicators in this group depend on age.',
   eW2:'Weight must be between 8 and 200 kg.', eH2:'Height must be between 80 and 220 cm.', eMu2:'MUAC in millimetres, between 70 and 450.',
   stSev:'Severe', stMod:'Moderate',
   bazN:'BMI-for-age', gaugeB:'Position on the BMI-for-age curve', bmiL:'Body mass index (BMI)', bmiU:'kg/m²',
-  refB:'Reference BMI values for this age:', pSevT:'Severe thinness', pThin:'Thinness', pOver1:'Overweight', pObese2:'Obesity',
+  refB:'Reference BMI values for this age:', pSevT:'SAM · severe thinness', pThin:'MAM · thinness', pOver1:'Overweight', pObese2:'Obesity',
   oOed:'Bilateral oedema: urgent referral', oSev:'Severe thinness', oThin:'Thinness', oNorm:'Normal BMI for age', oOver:'Overweight', oObese:'Obesity',
-  R07:{'oedema':'Bilateral oedema','baz<-3':'BMI-for-age below −3','baz<-2':'BMI-for-age below −2','baz>1':'BMI-for-age above +1','baz>2':'BMI-for-age above +2'},
+  R07:{'oedema':'Bilateral oedema','baz<-3':'BMI-for-age below −3','baz<-2':'BMI-for-age below −2','waz<-3':'Weight-for-age below −3','waz<-2':'Weight-for-age below −2','muac_sam':'MUAC below the SAM cut-off for age','muac_mam':'MUAC below the MAM cut-off for age','baz>1':'BMI-for-age above +1','baz>2':'BMI-for-age above +2'},
+  cloth:'Winter clothes that cannot be removed?', clothYes:'Yes, deduct them', clothHint:'Per the guideline: deduct 300 g under 10 years and 400 g from 10 years, and record it.',
+  nCloth:(g,w)=>g+' g deducted for clothing (weight used '+w+' kg).',
+  muacLine:(y,v,s,m)=>'MUAC '+v+' mm · cut-offs at '+y+' years: SAM below '+s+', MAM below '+m+' mm',
+  nBorder:'Boy aged 14+ with MUAC within 2 mm above the referral cut-off: refer for full assessment per the guideline.',
+  rationT:'Outpatient ration per the Gaza guideline (choose one option)', rationProt:'Each household also gets a protection ration: two 1.5 kg bags of SuperCereal, to prevent sharing of the child\'s ration.',
+  a07OedSC:'<b>Bilateral oedema: refer immediately for inpatient care</b> at the <b>stabilisation centre</b> (children up to 12 years), with the referral slip.',
+  a07OedIM:'<b>Bilateral oedema: refer immediately for inpatient care</b> to the hospital <b>internal medicine department</b> (over 12 years), with the referral slip.',
+  a07SAM:'<b>Enrol in the outpatient SAM programme for children 5–17 years</b> per the Gaza guideline. Do the appetite test; if it fails or there are danger signs (seizures, dehydration, hypoglycaemia, hypothermia, shock), stabilise and refer for inpatient care: stabilisation centre up to 12 years, internal medicine above. Enrol the caregiver in the cash transfer programme; follow up every two weeks.',
+  a07MAM:'<b>Enrol in the outpatient supplementation programme (MAM) for children 5–17 years</b> per the Gaza guideline, with nutrition counselling for the caregiver. Enrol the caregiver in the cash transfer programme; follow up every two weeks.',
+  a07Norm2:'Does not meet admission criteria. Give a <b>two-week incentive/protection ration</b> (e.g. Supercereal) to recognise attendance, with healthy-nutrition messages.',
   n07Waz:'Weight-for-age is not calculated after 10 years (WHO 2007); BMI-for-age is the indicator to use.',
   n07Mu:'WHO has no MUAC cut-offs for this age group. MUAC is recorded for follow-up only, per the local protocol.',
   n07Oed:'With oedema, BMI and weight-for-age are not calculated because fluid retention raises the weight.',
@@ -709,7 +771,7 @@ en:{
   rulesT:'Accurate measurement rules (SMART)',
   rules:'<li><b>Weight:</b> scale precise to 100 g, zeroed before each child, minimal clothing and no nappy.</li><li><b>Length:</b> always two people. Under 2 years (or shorter than 87 cm if age is unknown) measure lying; 2 years and over standing. Read to the nearest 0.1 cm.</li><li>If the wrong position was used, the calculator corrects by 0.7 cm as per WHO.</li><li><b>MUAC:</b> left arm, midway between shoulder and elbow, arm relaxed, tape touching without squeezing. Read to the nearest 1 mm.</li><li><b>Oedema:</b> press both thumbs on the tops of both feet for 3 seconds. It counts only if the pit remains on both feet. Grade: + feet only, ++ feet and legs or hands, +++ generalised including the face.</li><li><b>Age:</b> from the birth certificate or vaccination card; otherwise use a local events calendar.</li><li>Any result marked "implausible" means: re-measure before saving.</li>',
   classT:'Classification criteria used',
-  classif:'<li><b>SAM:</b> WHZ below −3, or MUAC below 115 mm (6–59 months), or bilateral oedema.</li><li><b>MAM:</b> WHZ from −3 to below −2, or MUAC from 115 to below 125 mm.</li><li><b>Infants under 6 months:</b> not classified with the MUAC cut-offs for older children. WHZ or WAZ below −2 means "at risk of poor growth and development" (WHO 2023), as does MUAC below 110 mm from 6 weeks; refer through the MAMI approach.</li><li><b>Stabilisation centre (SC):</b> medical complications, failed appetite test, oedema +++, or oedema with severe wasting.</li><li><b>Stunting:</b> HAZ below −2 (severe: below −3). <b>Underweight:</b> WAZ below −2 (severe: below −3).</li><li><b>Overweight:</b> WHZ above +2; <b>obesity:</b> above +3.</li><li>With oedema, WAZ and WHZ are not calculated because the weight is misleading.</li><li><b>5 to 19 years (WHO 2007):</b> BMI-for-age below −3 severe thinness, −3 to below −2 thinness, above +1 overweight, above +2 obesity. Height-for-age below −2 stunting. Weight-for-age up to 10 years only.</li>',
+  classif:'<li><b>SAM:</b> WHZ below −3, or MUAC below 115 mm (6–59 months), or bilateral oedema.</li><li><b>MAM:</b> WHZ from −3 to below −2, or MUAC from 115 to below 125 mm.</li><li><b>Infants under 6 months:</b> not classified with the MUAC cut-offs for older children. WHZ or WAZ below −2 means "at risk of poor growth and development" (WHO 2023), as does MUAC below 110 mm from 6 weeks; refer through the MAMI approach.</li><li><b>Stabilisation centre (SC):</b> medical complications, failed appetite test, oedema +++, or oedema with severe wasting.</li><li><b>Stunting:</b> HAZ below −2 (severe: below −3). <b>Underweight:</b> WAZ below −2 (severe: below −3).</li><li><b>Overweight:</b> WHZ above +2; <b>obesity:</b> above +3.</li><li>With oedema, WAZ and WHZ are not calculated because the weight is misleading.</li><li><b>5 to 17 years (Gaza guideline Aug 2026, WHO 2007 reference):</b> <b>SAM</b> if BMI-for-age or weight-for-age (5–10 years) is below −3, or MUAC is below the SAM cut-off for age. <b>MAM</b> from −3 to below −2, or MUAC below the MAM cut-off. MUAC cut-offs (SAM/MAM mm): 5 y 130/140, 6: 135/145, 7: 140/150, 8: 150/155, 9: 155/160, 10: 160/170, 11: 165/175, 12: 170/180, 13: 175/190, 14: 180/200, 15: 185/205, 16: 195/210, 17: 200/210. Oedema: inpatient referral (stabilisation centre up to 12 years, internal medicine above). BMI above +1 overweight, above +2 obesity.</li>',
   footer:'Calculated with the LMS method on the daily WHO Child Growth Standards 2006 tables (age in days, length every 0.1 cm) under 5 years, and on the WHO Growth Reference 2007 for 5–19 years as in WHO AnthroPlus, with restricted z-scores beyond ±3 and implausible-value flags as in WHO Anthro. This tool supports field screening and does not replace the national protocol approved by the Nutrition Cluster or a medical assessment.',
   thInd:'Indicator', thScore:'Score', thInt:'Interpretation',
   whzN:'Weight-for-length/height', hazN:'Length/height-for-age', wazN:'Weight-for-age', mfazN:'MUAC-for-age',
@@ -734,7 +796,7 @@ en:{
   actInf:'<b>Refer for MAMI assessment</b> (infant, mother and feeding). Refer for inpatient care if there are danger signs, complications, recent weight loss or ineffective feeding.',
   actNorm:'No treatment referral needed. Give IYCF messages and preventive supplements if the child is eligible, and continue routine screening.',
   actInc:'Complete the missing data to get a classification.', actRem:'A measurement is implausible. Re-measure the child (weight and length) and check the age before any decision or saving.',
-  eDob:'Date of birth is after the visit date.', e60:'Age is 5 years or more. Choose the «5 to 19 years» group.', eMon:'Age in months is not valid.',
+  eDob:'Date of birth is after the visit date.', e60:'Age is 5 years or more. Choose the «5 to 17 years» group.', eMon:'Age in months is not valid.',
   eW:'Weight must be between 0.5 and 40 kg.', eH:'Length must be between 38 and 130 cm.', eMu:'MUAC in millimetres, between 70 and 250 (e.g. 12.3 cm = 123 mm).',
   ageL:'Age: ', ageT:(y,m,d)=>[y?y+(y>1?' years':' year'):'',(m||!y)?m+(m===1?' month':' months'):''].filter(Boolean).join(' ')+' ('+d+' days)',
   tSaved:'Measurement saved ✓', tTemp:'Saved temporarily only. Export before closing the page', tNoCopy:'No data to copy', tCopied:'Copied. Paste it into Excel',
@@ -752,7 +814,7 @@ en:{
   // keep signed numbers (−3, +2, ±3) left-to-right inside Arabic text
   const ISO = (s) => lang==='ar' && typeof s==='string' ? s.replace(/([−+±]\d+(?:\.\d+)?)/g,'\u2066$1\u2069') : s;
 
-  const S = { grp:'u5', sex:null, ageMode:'dob', pos:null, posAuto:true, oed:0 }; let saved=false;
+  const S = { grp:'u5', cloth:0, sex:null, ageMode:'dob', pos:null, posAuto:true, oed:0 }; let saved=false;
   const KEY='zscore_field_records_v1', SKEY='zscore_field_session_v1';
   const isNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform==='function' && window.Capacitor.isNativePlatform());
   let mem=[], canStore=true, last=null, view=null;
@@ -808,7 +870,7 @@ en:{
     if (prev && items.some(([v])=>String(v)===prev)) sel.value=prev; sel.classList.toggle('unset', !sel.value); }
   function buildDob(){
     const vd = $('vdate').value ? new Date($('vdate').value+'T00:00:00') : today;
-    const vy = vd.getFullYear(), years=[]; const y0 = S.grp==='o5'? vy-4 : vy, y1 = S.grp==='o5'? vy-19 : vy-5; for(let y=y0; y>=y1; y--) years.push([y,y]);
+    const vy = vd.getFullYear(), years=[]; const y0 = S.grp==='o5'? vy-4 : vy, y1 = S.grp==='o5'? vy-18 : vy-5; for(let y=y0; y>=y1; y--) years.push([y,y]);
     fillSel($('dobY'), years, true);
     fillSel($('dobM'), T().monthNames.map((n,i)=>[pad(i+1), n]), true);
     const y=+$('dobY').value||2024, m=+$('dobM').value||1, dim=new Date(y, m, 0).getDate(), days=[];
@@ -830,8 +892,9 @@ en:{
   }
   function setSeg(id, v){ [...$(id).children].forEach(x=>x.classList.toggle('on', v!=null && x.dataset.v===String(v))) }
   seg('grp', v=>{ S.grp=v; applyGrp(); buildDob(); run() });
-  function applyGrp(){ const o5=S.grp==='o5'; $('posBox').hidden=o5; $('grpHint').textContent=T()[o5?'grpHintO5':'grpHintU5'];
-    $('mon').placeholder = o5 ? '60 – 228' : '0 – 59'; }
+  function applyGrp(){ const o5=S.grp==='o5'; $('posBox').hidden=o5; $('clothBox').hidden=!o5; $('grpHint').textContent=T()[o5?'grpHintO5':'grpHintU5'];
+    $('mon').placeholder = o5 ? '60 – 215' : '0 – 59'; }
+  seg('cloth', v=>{ S.cloth=+v; run() });
   seg('sex', v=>{ S.sex=v; run() });
   seg('agemode', v=>{ S.ageMode=v; $('dobBox').style.display=v==='dob'?'':'none'; $('monBox').style.display=v==='mon'?'':'none'; run() });
   seg('pos', v=>{ S.pos=v; S.posAuto=false; run() });
@@ -856,14 +919,15 @@ en:{
       const fifth = new Date(dob); fifth.setFullYear(dob.getFullYear()+5);
       if (S.grp==='o5'){
         if (vd < fifth) return {d:null, err:t.eU5};
-        const m=d/Z.DAYS_PER_MONTH; if (m>=229) return {d:null, err:t.e19};
+        const e18=new Date(dob); e18.setFullYear(dob.getFullYear()+18); if (vd>=e18) return {d:null, err:t.e19};
+        const m=d/Z.DAYS_PER_MONTH;
         return {d, m};
       }
       if (vd >= fifth) return {d:null, err:t.e60};
       return {d, m: d/Z.DAYS_PER_MONTH};
     }
     const m = num('mon'); if (m==null) return {d:null}; if (isNaN(m)||m<0) return {d:null, err:t.eMon};
-    if (S.grp==='o5'){ if (m<60) return {d:null, err:t.eU5}; if (m>=229) return {d:null, err:t.e19}; return {d: Math.round(m*Z.DAYS_PER_MONTH), m}; }
+    if (S.grp==='o5'){ if (m<60) return {d:null, err:t.eU5}; if (m>=216) return {d:null, err:t.e19}; return {d: Math.round(m*Z.DAYS_PER_MONTH), m}; }
     if (m>=60) return {d:null, err:t.e60};
     return {d: Math.min(1826, Math.round(m*Z.DAYS_PER_MONTH)), m};
   }
@@ -887,6 +951,7 @@ en:{
     if (kind==='whz'){ if(z<-3) return ['r',t.pSevW]; if(z<-2) return ['y',t.pModW]; if(z>3) return ['r',t.pObese]; if(z>2) return ['y',t.pOver]; if(z>1) return ['b',t.pOwRisk]; return ['t',t.pNormal]; }
     if (kind==='baz'){ if(z<-3) return ['r',t.pSevT]; if(z<-2) return ['y',t.pThin]; if(z>2) return ['r',t.pObese2]; if(z>1) return ['y',t.pOver1]; return ['t',t.pNormal]; }
     if (kind==='haz'){ if(z<-3) return ['r',t.pSevS]; if(z<-2) return ['y',t.pModS]; return ['t',t.pNormal]; }
+    if (kind==='waz7'){ if(z<-3) return ['r','SAM']; if(z<-2) return ['y','MAM']; return ['t',t.pNormal]; }
     if (kind==='waz'){ if(z<-3) return ['r',t.pSevU]; if(z<-2) return ['y',t.pModU]; return ['t',t.pNormal]; }
     if (z<-3) return ['r',t.pLt3]; if(z<-2) return ['y',t.pLt2]; return ['t',t.pNormal];
   }
@@ -973,22 +1038,30 @@ en:{
 
   function runOlder(t, a, c, errs){
     S.pos='H';
-    if (!errs.length && S.sex && a.d==null && (c.w!=null||c.h!=null)) errs.push(t.eNeedAge);
+    if (!errs.length && S.sex && a.d==null && (c.w!=null||c.h!=null||c.mu!=null)) errs.push(t.eNeedAge);
     $('err').textContent=''; errs.forEach((e,i)=>{ if(i) $('err').appendChild(document.createElement('br')); $('err').appendChild(document.createTextNode(ISO(e))); });
-    const ready = S.sex && !errs.length && a.d!=null && ((c.w!=null && c.h!=null) || c.h!=null || S.oed>0);
+    const ready = S.sex && !errs.length && a.d!=null && (c.h!=null || c.mu!=null || S.oed>0 || c.w!=null);
     if (!ready){ last=null; view=null; $('img').disabled=true; $('save').disabled=true;
       $('res').innerHTML='<div class="empty">'+(errs.length? t.fixRed : !S.sex? t.needSex : t.needMeas)+'</div>'; return; }
-    const r = Z.compute07({sex:S.sex, ageMonths:a.m, weight:c.w, height:c.h, oedema:S.oed>0, muac:c.mu});
-    const cl=r.classif, canSave = !r.anyFlag || cl.acute==='OEDEMA', remeasure=!canSave;
-    const MAP={OEDEMA:['SAM',t.oOed,'!',t.a07Oed],SEV_THIN:['SAM',t.oSev,'BMI',t.a07Sev],THIN:['MAM',t.oThin,'BMI',t.a07Thin],normal:['normal',t.oNorm,'✓',t.a07Norm],OVER:['MAM',t.oOver,'BMI',t.a07Over],OBESE:['SAM',t.oObese,'BMI',t.a07Obese],unknown:['unknown',t.aUnk,'?',t.actInc]};
+    const yrs=Math.floor(a.m/12), band=ageBand(yrs);
+    const clothG = (S.cloth && c.w!=null)? (yrs<10? 300 : 400) : 0;
+    const wUsed = c.w!=null? Math.round((c.w - clothG/1000)*1000)/1000 : null;
+    const r = Z.compute07({sex:S.sex, ageMonths:a.m, weight:wUsed, height:c.h, oedema:S.oed>0, muac:c.mu});
+    const cl=r.classif;
+    const canSave = !r.anyFlag || cl.acute==='OEDEMA' || ((cl.acute==='SAM'||cl.acute==='MAM') && !cl.drivenByWeight);
+    const remeasure=!canSave;
+    const oedAct = yrs<=12? t.a07OedSC : t.a07OedIM;
+    const MAP={OEDEMA:['SAM',t.oOed,'!',oedAct],SAM:['SAM',t.aSAM,'SAM',t.a07SAM],MAM:['MAM',t.aMAM,'MAM',t.a07MAM],normal:['normal',t.oNorm,'✓',t.a07Norm2],OVER:['MAM',t.oOver,'BMI',t.a07Over],OBESE:['SAM',t.oObese,'BMI',t.a07Obese],unknown:['unknown',t.aUnk,'?',t.actInc]};
     const A = remeasure? ['SAM',t.remT,'!',t.actRem] : MAP[cl.acute];
     const sub = remeasure? t.remSub : cl.reasons.length? t.reasonP+cl.reasons.map(x=>t.R07[x]).join(' · ') : t.ageL+ageText(a.d, a.m);
     let h='<div class="status '+A[0]+'"><div class="badge">'+A[2]+'</div><div><div class="big">'+A[1]+'</div><div class="sub">'+sub+'</div></div></div>';
     const bazOk = r.baz!=null && !r.flags.baz;
     if (bazOk) h += gauge(r.baz, t.gaugeB, 'BAZ', SEGS_BAZ);
-    const rows=[[t.bazN,'BAZ',r.baz,zInfo('baz',r.baz,r.flags.baz)],[t.hazN,'HAZ',r.haz,zInfo('haz',r.haz,r.flags.haz)],[t.wazN,'WAZ',r.waz,zInfo('waz',r.waz,r.flags.waz)]];
+    const rows=[[t.bazN,'BAZ',r.baz,zInfo('baz',r.baz,r.flags.baz)],[t.hazN,'HAZ',r.haz,zInfo('haz',r.haz,r.flags.haz)],[t.wazN,'WAZ',r.waz,zInfo('waz7',r.waz,r.flags.waz)]];
     h += '<table class="z"><tr><th>'+t.thInd+'</th><th style="text-align:center">'+t.thScore+'</th><th>'+t.thInt+'</th></tr>'+
       rows.map(rw=>'<tr><td>'+rw[0]+' <span class="pill">'+rw[1]+'</span></td><td class="v num">'+f2(rw[2])+'</td><td>'+pill(rw[3][0],rw[3][1])+'</td></tr>').join('')+'</table>';
+    const MU = Z.MUAC_517[yrs];
+    if (c.mu!=null && MU) h += '<div class="hint" style="margin-top:12px">'+t.muacLine(yrs,c.mu,MU[0],MU[1])+' '+pill(cl.muacClass==='SAM'?'r':cl.muacClass==='MAM'?'y':'t', cl.muacClass==='SAM'?'SAM':cl.muacClass==='MAM'?'MAM':t.pNormal)+'</div>';
     if (r.bmi!=null){
       h += '<div class="hint" style="margin-top:12px">'+t.bmiL+': <b class="num" dir="ltr">'+r.bmi.toFixed(1)+'</b> '+t.bmiU+(r.ref.med? ' · '+t.refB:'')+'</div>';
       if (r.ref.med) h += '<div class="refw"><div><small dir="ltr">−3</small><b class="num">'+r.ref.m3.toFixed(1)+'</b></div><div><small dir="ltr">−2</small><b class="num">'+r.ref.m2.toFixed(1)+'</b></div>'+
@@ -996,16 +1069,22 @@ en:{
     }
     const notes=[];
     if (r.anyFlag) notes.push(['e',t.nFlag(canSave && r.anyFlag)]);
+    if (clothG) notes.push(['w',t.nCloth(clothG, wUsed)]);
     if (S.oed>0) notes.push(['w',t.n07Oed]);
+    if (r.notes.includes('muac_borderline_boy')) notes.push(['w',t.nBorder]);
     if (r.notes.includes('no_waz_over10')) notes.push(['i',t.n07Waz]);
-    if (c.mu!=null) notes.push(['i',t.n07Mu]);
-    notes.push(['i',t.n07Std]);
     if (notes.length) h += '<ul class="notes">'+notes.map(n=>'<li class="'+n[0]+'">'+n[1]+'</li>').join('')+'</ul>';
     h += '<div class="action">'+A[3]+'</div>';
+    const showRation = !remeasure && (cl.acute==='SAM'||cl.acute==='MAM');
+    if (showRation){
+      const list=RATIONS[lang][cl.acute][band]||[];
+      h += '<details class="ration" open><summary>'+t.rationT+' · '+cl.acute+' · '+band.replace('-','–')+'</summary><ul>'+list.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="hint">'+t.rationProt+'</div></details>';
+    }
     $('res').innerHTML = ISO(h);
     view = { cls:A[0], badge:A[2], title:A[1], sub, rows, notes, action:A[3], gz: bazOk? r.baz : null, gt:t.gaugeB, gsegs:SEGS_BAZ,
-      age: ageText(a.d, a.m), wt:c.w, ht:c.h, pos:null, mu:c.mu, oed:S.oed, sex:S.sex, bmi:r.bmi, grp:'o5' };
-    last = {r, a, c, months:a.m, o5:true};
+      age: ageText(a.d, a.m), wt:c.w, ht:c.h, pos:null, mu:c.mu, oed:S.oed, sex:S.sex, bmi:r.bmi, grp:'o5',
+      ration: showRation? (t.rationT+': '+(RATIONS[lang][cl.acute][band]||[]).join(' / ')) : null };
+    last = {r, a, c, months:a.m, o5:true, band, clothG, wUsed};
     $('img').disabled=false;
     $('save').disabled = saved || !canSave;
   }
@@ -1018,7 +1097,7 @@ en:{
     if (!n){ $('rec').innerHTML='<tr><td class="empty" style="white-space:normal">'+t.noRecords+'</td></tr>'; }
     else {
       $('rec').innerHTML='<tr><th class="hm">'+t.hDate+'</th><th>#</th><th class="hm">'+t.hSex+'</th><th class="hm">'+t.hAge+'</th><th class="hm">'+t.hW+'</th><th class="hm">'+t.hH+'</th><th class="hm">MUAC</th><th class="hw">WHZ/BAZ</th><th class="hm">HAZ</th><th class="hm">WAZ</th><th>'+t.hClass+'</th><th></th></tr>'+
-        list.map((x,i)=>[x,i+1]).reverse().map(([x,k])=>'<tr><td class="n hm">'+escH(x.date)+'</td><td class="n">'+k+'</td><td class="hm">'+(x.sex==='M'?t.male:t.female)+'</td><td class="n hm">'+escH(x.ageMonths??'—')+'</td><td class="n hm">'+escH(x.weight??'—')+'</td><td class="n hm">'+escH(x.height??'—')+'</td><td class="n hm">'+escH(x.muac??'—')+'</td><td class="n hw">'+f2(x.group==='5-19y'?x.baz:x.whz)+'</td><td class="n hm">'+f2(x.haz)+'</td><td class="n hm">'+f2(x.waz)+'</td><td>'+
+        list.map((x,i)=>[x,i+1]).reverse().map(([x,k])=>'<tr><td class="n hm">'+escH(x.date)+'</td><td class="n">'+k+'</td><td class="hm">'+(x.sex==='M'?t.male:t.female)+'</td><td class="n hm">'+escH(x.ageMonths??'—')+'</td><td class="n hm">'+escH(x.weight??'—')+'</td><td class="n hm">'+escH(x.height??'—')+'</td><td class="n hm">'+escH(x.muac??'—')+'</td><td class="n hw">'+f2((x.group==='5-19y'||x.group==='5-17y')?x.baz:x.whz)+'</td><td class="n hm">'+f2(x.haz)+'</td><td class="n hm">'+f2(x.waz)+'</td><td>'+
           pill(['SAM','OEDEMA','SEV_THIN','OBESE'].includes(x.acute)?'r':['MAM','INFANT_RISK','THIN','OVER'].includes(x.acute)?'y':x.acute==='normal'?'t':'', t.short[x.acute]||t.short.unknown)+'</td><td><button data-k="'+escH(x.key)+'">'+t.del+'</button></td></tr>').join('');
     }
     $('storeNote').textContent = canStore ? t.storeOk : t.storeNo;
@@ -1037,18 +1116,19 @@ en:{
       weight:c.w, height:c.h, position:S.pos, heightUsed: r.heightUsed!=null? +r.heightUsed.toFixed(1):null,
       oedema:S.oed, muac:c.mu, whz:r.whz, haz:r.haz, waz:r.waz, mfaz:r.mfaz,
       acute:r.classif.acute, stunting:r.classif.stunting, underweight:r.classif.underweight, overweight:r.classif.overweight,
-      group: last.o5?'5-19y':'0-59m', bmi: r.bmi!=null? +r.bmi.toFixed(2):null, baz: r.baz!=null? r.baz:null };
+      group: last.o5?'5-17y':'0-59m', ageBand: last.o5? last.band : '', clothing_g: last.o5? last.clothG : '', weightUsed: last.o5? last.wUsed : '',
+      muacClass: last.o5? (r.classif.muacClass||'') : '', bmi: r.bmi!=null? +r.bmi.toFixed(2):null, baz: r.baz!=null? r.baz:null };
     const list=load(); list.push(rec); const ok=store(list); saved=true; $('save').disabled=true; render(); toast(ok?T().tSaved:T().tTemp);
   });
   $('clear').addEventListener('click', ()=>{
     ['dob','mon','wt','ht','muac','dobY','dobM','dobD'].forEach(id=>{$(id).value='';$(id).classList.remove('bad')}); buildDob();
-    S.sex=null; S.pos=null; S.posAuto=true; S.oed=0; setSeg('sex',null); setSeg('pos',null); setSeg('oed','0');
+    S.sex=null; S.pos=null; S.posAuto=true; S.oed=0; S.cloth=0; setSeg('cloth','0'); setSeg('sex',null); setSeg('pos',null); setSeg('oed','0');
     run(); window.scrollTo({top:0,behavior:'smooth'});
   });
 
   function exportCols(){ return [['date','visit_date'],['site','site'],['team','team'],['seq','record_no'],['sex','sex'],['dob','dob'],['ageDays','age_days'],['ageMonths','age_months'],
       ['weight','weight_kg'],['height','height_cm'],['position','measured_L_H'],['heightUsed','height_used_cm'],['oedema','oedema'],['muac','muac_mm'],
-      ['group','age_group'],['bmi','bmi'],['whz','WHZ'],['baz','BAZ'],['haz','HAZ'],['waz','WAZ'],['mfaz','MUACZ'],['acute','acute_status'],['flagged','flag_remeasure'],['stunting','stunting'],['underweight','underweight'],['overweight','overweight']]; }
+      ['group','age_group'],['ageBand','age_band'],['clothing_g','clothing_deducted_g'],['weightUsed','weight_used_kg'],['bmi','bmi'],['whz','WHZ'],['baz','BAZ'],['haz','HAZ'],['waz','WAZ'],['mfaz','MUACZ'],['acute','acute_status'],['muacClass','muac_class'],['flagged','flag_remeasure'],['stunting','stunting'],['underweight','underweight'],['overweight','overweight']]; }
   const cellVal=(x,k,i)=> k==='seq'?i+1 : k==='oedema'?(['no','1+','2+','3+'][+x.oedema||0]):x[k];
   $('copy').addEventListener('click', async ()=>{
     const t=T(); const list=load(); if(!list.length){ toast(t.tNoCopy); return; }
@@ -1155,7 +1235,9 @@ en:{
       x.font='500 23px '+FF; const al=wrap(v.action,W-2*P-56); const ah=78+al.length*36;
       rr(P,y,W-2*P,ah,18,'#f2f4fb'); x.fillStyle='#001280'; x.fillRect(rtl? W-P-8 : P, y, 8, ah);
       set('700',22,'#001280'); x.textAlign=rtl?'right':'left'; const ax= rtl? W-P-32 : P+32; x.fillText(t.imgRef,ax,y+40);
-      set('500',23,'#0b1020'); let ay=y+78; al.forEach(l=>{ x.fillText(l,ax,ay); ay+=36; }); y+=ah+34;
+      set('500',23,'#0b1020'); let ay=y+78; al.forEach(l=>{ x.fillText(l,ax,ay); ay+=36; }); y+=ah+20;
+      if (v.ration){ x.font='500 20px '+FF; const rl=wrap(v.ration,W-2*P-48); const rh=24+rl.length*30; rr(P,y,W-2*P,rh,16,'#f7f9fd','#e3e7ef'); set('500',20,'#0b1020'); x.textAlign=rtl?'right':'left'; let ry=y+38; rl.forEach(l=>{ x.fillText(l, rtl? W-P-24 : P+24, ry); ry+=30; }); y+=rh+20; }
+      y+=14;
       // footer
       x.fillStyle='#e3e7ef'; x.fillRect(P,y,W-2*P,2); y+=40; x.textAlign='center';
       set('500',19,'#5b6478'); x.fillText(CISO((v.grp==='o5'?'WHO Growth Reference 2007':'WHO Child Growth Standards 2006')+' · '+t.wFoot),W/2,y,W-2*P); y+=34;
