@@ -816,7 +816,8 @@ const clin=id=>`<span class="clin" style="--cc:${cv(clinic(id).c)}">${esc(clinic
 const plural=n=>n===1?"فرد واحد":n===2?"فردان":n<=10?n+" أفراد":n+" فرداً";
 const teamTxt=o=>{const t=o.team||[];if(!t.length)return '<span class="muted">لم يُحدد</span>';const lead=t.find(x=>x.id===o.leader);if(!lead)return `<span class="muted">بدون Focal Point</span><span class="sub">${plural(t.length)}</span>`;const ph=lead.phone||(S.staff.find(s=>s.id===lead.id)||{}).phone;return `${esc(lead.name)} <span class="fp" title="Focal Point"><svg class="fpi" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="7" r="2.2" fill="currentColor"/></svg></span><span class="sub">${ph?`<span class="mono">${esc(ph)}</span> · `:""}${plural(t.length)}</span>`};
 const canWrite=()=>!S.readOnly&&S.mode!=="error"&&S.mode!=="supa-err";
-const addBtn=(label="عملية جديدة")=>`<button class="btn primary" data-act="new-op" ${canWrite()?"":"disabled"}><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${label}</button>`;
+const canOp=()=>S.mode!=="error"&&S.mode!=="supa-err"&&(!S.readOnly||supaOn());
+const addBtn=(label="عملية جديدة")=>`<button class="btn primary" data-act="new-op" ${canOp()?"":"disabled"}><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${label}</button>`;
 
 function topbar(key,title,sub){
   const d=new Date();title=T(key+".t")??title;if(key!=="week")sub=T(key+".s")??sub;if(key==="staff")title+=` (${S.staff.length})`;
@@ -824,7 +825,7 @@ function topbar(key,title,sub){
   <div class="tools"><label class="search"><input id="q" type="search" placeholder="بحث: كود، عيادة، مخيم، اسم…" value="${esc(S.f.q)}" aria-label="بحث"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></label>
   <span class="today">${fmtDay(d)} · <span class="mono">${iso(d)}</span></span>${addBtn()}</div></div>
   ${S.mode==="local"?`<div class="banner localbar"><span>البيانات محفوظة على هذا المتصفح فقط. نزّل نسخة احتياطية بانتظام، واستعدها على أي جهاز آخر لنقل البيانات.</span><span class="filters"><button class="btn sm" data-act="backup">تنزيل نسخة احتياطية</button><label class="btn sm" for="restoreFile">استعادة من ملف</label><input id="restoreFile" type="file" accept=".json,application/json" hidden></span></div>`:""}
-  ${S.readOnly?`<div class="banner">${supaOn()?(S.user?"بريدك غير مضاف للفريق بعد، لذلك تستطيع العرض فقط. اطلب من المشرف إضافتك.":`أنت تتصفح للعرض فقط. <button class="linkbtn" data-act="login">سجّل الدخول</button> لإضافة العمليات وتعديلها.`):'صلاحيتك للعرض فقط. اطلب من صاحب الصفحة صلاحية "مساهم" لتعديل العمليات.'}</div>`:""}
+  ${S.readOnly?`<div class="banner">${supaOn()?(S.user?"تستطيع إضافة الزيارات وتعديلها. بريدك غير مضاف للفريق بعد، لذلك باقي الأقسام للعرض فقط.":`تستطيع إضافة الزيارات وتعديلها مباشرة. باقي الأقسام للعرض فقط، و<button class="linkbtn" data-act="login">تسجيل الدخول</button> للمشرف وأعضاء الفريق.`):'صلاحيتك للعرض فقط. اطلب من صاحب الصفحة صلاحية "مساهم" لتعديل العمليات.'}</div>`:""}
   ${migrateBanner()}
   ${S.mode==="supa-err"?`<div class="banner">تعذّر الاتصال بقاعدة البيانات. تحقق من الإنترنت ثم أعد تحميل الصفحة.</div>`:""}`}
 
@@ -834,7 +835,7 @@ function opsTable(list,{compact}={}){
   ${list.map(o=>`<tr class="click" data-open="${esc(o.id)}"><td class="mono">${esc(o.code)}</td>${compact?"":`<td class="mono">${esc(o.date)}<span class="sub" style="font-family:var(--f-body)">${fmtDay(new Date(o.date+"T00:00"))}</span></td>`}
   <td>${clin(o.clinic)}<span class="sub">${esc(point(o.point).ar)} ${vtChip(o)}${o.flag?' <span class="chip s-Delayed" style="font-size:11px" title="'+esc(o.flag)+'">تحتاج تأكيد</span>':""}</span></td><td>${esc(SV[o.service]||o.service)}</td><td>${teamTxt(o)}</td>
   <td class="mono">${esc(o.dep||"—")} – ${esc(o.ret||"—")}</td>
-  <td data-stop>${canWrite()?`<select class="status" data-status="${esc(o.id)}" aria-label="تغيير الحالة">${opts(STATUSES,o.status)}</select>`:chip(o.status)}<div style="margin-top:4px">${rbar(o)}</div></td></tr>`).join("")}
+  <td data-stop>${canOp()?`<select class="status" data-status="${esc(o.id)}" aria-label="تغيير الحالة">${opts(STATUSES,o.status)}</select>`:chip(o.status)}<div style="margin-top:4px">${rbar(o)}</div></td></tr>`).join("")}
   </tbody></table></div>`}
 
 function vOverview(){
@@ -909,7 +910,7 @@ function vWeek(){
     <span class="meta">${N(total)} عملية · تغطي ${covered} من ${POINTS.length} نقطة</span></div>
   <div class="week">${w.map(d=>{const ds=iso(d);const list=sortOps(ops.filter(o=>o.date===ds));return `<div class="day ${ds===t?"is-today":""}"><div class="day-h"><b>${fmtDay(d)}</b><span class="mono">${ds.slice(5)}</span></div><div class="day-b">
     ${list.length?list.map(o=>`<button class="op-card" style="--cc:${cv(clinic(o.clinic).c)}" data-open="${esc(o.id)}"><b>${esc(point(o.point).ar)}</b><span class="muted">${esc(clinic(o.clinic).ar)} · <span class="mono">${esc(o.dep)}</span></span>${chip(o.status)}</button>`).join(""):`<span class="none">لا توجد زيارات</span>`}
-    ${canWrite()?`<button class="btn sm" style="justify-content:center;margin-top:auto" data-act="new-op" data-date="${ds}">+ إضافة</button>`:""}</div></div>`}).join("")}</div>`}
+    ${canOp()?`<button class="btn sm" style="justify-content:center;margin-top:auto" data-act="new-op" data-date="${ds}">+ إضافة</button>`:""}</div></div>`}).join("")}</div>`}
 
 function vClinics(){
   return topbar("clinics","العيادات","العيادات التي تخرج منها الفرق، مع الكوادر والمخيمات التابعة لكل عيادة.")+`
@@ -917,7 +918,7 @@ function vClinics(){
     <div><h3>${esc(c.ar)}</h3><div class="en">${esc(c.en)}</div></div>
     <div class="trio"><div><b>${pts.length}</b><span>نقاط تابعة</span></div><div><b>${st}</b><span>كوادر</span></div><div><b>${ops}</b><span>عمليات</span></div></div>
     <dl class="kv"><dt>المنطقة</dt><dd>${esc(c.area)}</dd><dt>المدير</dt><dd>${esc(c.mgr)}</dd><dt>الإطار</dt><dd>${esc(c.frame||"—")}</dd><dt>الموقع</dt><dd>${c.lat!==""&&c.lat!=null?`<a class="mono" href="${mapsUrl(c.lat,c.lon)}" target="_blank" rel="noopener">${(+c.lat).toFixed(5)}, ${(+c.lon).toFixed(5)}</a>`:"—"}</dd><dt>النقاط</dt><dd>${pts.map(p=>esc(p.ar)).join("، ")}</dd></dl>
-    ${canWrite()?`<button class="btn sm" data-act="new-op" data-clinic="${c.id}">إضافة عملية لهذه العيادة</button>`:""}</article>`}).join("")}</div>`}
+    ${canOp()?`<button class="btn sm" data-act="new-op" data-clinic="${c.id}">إضافة عملية لهذه العيادة</button>`:""}</article>`}).join("")}</div>`}
 
 function mapSVG(pts){
   const W=640,H=380,m=36;const g=POINTS.filter(p=>p.lat!==""&&p.lat!=null&&isFinite(+p.lat)&&isFinite(+p.lon));pts=pts.filter(p=>g.includes(p));
@@ -1062,7 +1063,7 @@ function copText(list,ds){
   return [`زيارات Outreach · ${fmtDay(d)} ${ds}`,...list.map((o,i)=>{const s=o.siteFP||{},m=CHECKS.filter(([k])=>!chk(o)[k]).map(([,l])=>l);
     return `${i+1}) ${point(o.point).ar} (${clinic(o.clinic).ar})${o.vtype?" · "+(o.vtype==="D2"?"اليوم الثاني":"اليوم الأول"):""}${o.dep?" · الانطلاق "+o.dep:""}\n   الجاهزية ${readyN(o)}/${CHECKS.length}${m.length?" · ناقص: "+m.join("، "):" · مكتملة"}${s.name?"\n   مسؤول المخيم: "+s.name+(s.phone?" "+s.phone:""):""}${o.protection?"\n   الحماية: "+o.protection:""}`})].join("\n")}
 function copCard(o){
-  const s=o.siteFP||{},lead=(o.team||[]).find(t=>t.id===o.leader),w=canWrite();
+  const s=o.siteFP||{},lead=(o.team||[]).find(t=>t.id===o.leader),w=canOp();
   return `<article class="cop" style="--cc:${cv(clinic(o.clinic).c)}">
     <div><h3>${esc(point(o.point).ar)} ${vtChip(o)}</h3><div class="meta">${esc(clinic(o.clinic).ar)} · <span class="mono">${esc(o.code)}</span>${o.dep?` · الانطلاق <span class="mono">${esc(o.dep)}</span>`:""}</div>${o.flag?`<span class="flag">تحتاج تأكيد: ${esc(o.flag)}</span>`:""}</div>
     <div class="side">${rbar(o)}${chip(o.status)}</div>
@@ -1086,7 +1087,7 @@ function vReady(){
     <div class="kpi ${late.length?"alert":""}"><span>تقارير لم تُسلَّم</span><b>${N(late.length)}</b><small>زيارات مضت ولم تُغلق</small></div>
     <div class="kpi"><span>زيارات ${monthLabel(curMonth())}</span><b>${N(mo.filter(o=>o.status==="Completed").length)}/${N(mo.length)}</b><small>منجزة من المضافة حتى الآن</small></div>
   </div>
-  <div class="filters"><select data-f="rdClinic" aria-label="العيادة">${clinicOpts(fc,"كل العيادات")}</select><span class="meta">قاعدة الخطة: لا يتحرك الفريق قبل تأكيد مسؤول العيادة ومسؤول المخيم والنقل والأمن.</span></div>
+  <div class="filters"><select data-f="rdClinic" aria-label="العيادة">${clinicOpts(fc,"كل العيادات")}</select>${S.admin&&canWrite()&&planLeft()?`<button class="btn primary sm" data-act="import-plan">إدراج خطة 20–31 ديسمبر (${planLeft()} زيارة)</button>`:""}<span class="meta">قاعدة الخطة: لا يتحرك الفريق قبل تأكيد مسؤول العيادة ومسؤول المخيم والنقل والأمن.</span></div>
   ${days.map(([d,l])=>{const list=sortOps(ops.filter(o=>o.date===d));const dd=new Date(d+"T00:00");return `<div class="dayhead"><h2>${l} · ${fmtDay(dd)} <span class="mono">${d}</span></h2><div class="filters"><span class="meta">${list.length} زيارة · ${list.filter(isReady).length} جاهزة</span>${list.length?`<button class="btn sm" data-act="copy-day" data-d="${d}">نسخ ملخص اليوم</button>`:""}</div></div>
     ${list.length?`<div class="coord">${list.map(copCard).join("")}</div>`:`<div class="empty" style="padding:16px">لا توجد زيارات في هذا اليوم.</div>`}`}).join("")}
   <div class="grid2" style="margin-top:18px">
@@ -1096,7 +1097,7 @@ function vReady(){
       ${flags.length?`<div class="alerts">${flags.map(o=>`<div class="alert click" data-open="${esc(o.id)}" style="cursor:pointer"><span class="bar"></span><div><p><b>${esc(point(o.point).ar)}</b> · <span class="mono">${esc(o.date)}</span></p><small>${esc(o.flag)}</small></div></div>`).join("")}</div>`:`<div class="okline">لا توجد بنود معلّقة.</div>`}</section>
   </div>`}
 async function toggleCheck(id,k){
-  const o=S.ops.find(x=>x.id===id);if(!o||!canWrite())return;
+  const o=S.ops.find(x=>x.id===id);if(!o||!canOp())return;
   const checks={...chk(o),[k]:!chk(o)[k]};const nx={...o,checks};
   if(CHECKS.every(([c])=>checks[c])&&o.status==="Planned")nx.status="Ready";
   else if(!CHECKS.every(([c])=>checks[c])&&o.status==="Ready")nx.status="Planned";
@@ -1131,7 +1132,7 @@ const PLAN_NOV26=[
  ["LOC-014","CLN-005","2026-11-22","2026-11-26","Reham Alngele","Areej basher"],
  ["LOC-015","CLN-005","2026-11-23","2026-11-29","Areej basher","Areej basher"],
  ["LOC-017","CLN-005","2026-11-24","2026-11-30","Areej basher","Areej basher"]];
-function planOps(){
+function planOpsNov(){
   const out=[];
   PLAN_NOV26.forEach(([pt,cl,a,b,pa,pb,fl])=>[[a,"D1",pa],[b,"D2",pb]].forEach(([d,vt,pr])=>{
     out.push({id:`nov26-${pt}-${vt}`,data:{code:"",date:d,clinic:cl,point:pt,service:"Integrated Outreach",status:"Planned",dep:"",ret:"",team:[],leader:null,notes:"",
@@ -1139,16 +1140,25 @@ function planOps(){
   out.sort((x,y)=>(x.data.date+x.data.clinic+x.data.point).localeCompare(y.data.date+y.data.clinic+y.data.point));
   out.forEach((r,i)=>r.data.code="NOV-"+String(i+1).padStart(2,"0"));
   return out}
+const PLAN_DEC26=[["LOC-001", "CLN-001", "2026-12-20"], ["LOC-015", "CLN-005", "2026-12-20"], ["LOC-002", "CLN-001", "2026-12-21"], ["LOC-026", "CLN-007", "2026-12-21"], ["LOC-014", "CLN-005", "2026-12-21"], ["LOC-025", "CLN-007", "2026-12-22"], ["LOC-011", "CLN-004", "2026-12-22"], ["LOC-004", "CLN-002", "2026-12-22"], ["LOC-023", "CLN-007", "2026-12-23"], ["LOC-009", "CLN-004", "2026-12-23"], ["LOC-024", "CLN-007", "2026-12-24"], ["LOC-027", "CLN-004", "2026-12-24"], ["LOC-012", "CLN-004", "2026-12-27"], ["LOC-003", "CLN-002", "2026-12-28"], ["LOC-028", "CLN-006", "2026-12-28"], ["LOC-020", "CLN-006", "2026-12-29"], ["LOC-005", "CLN-003", "2026-12-29"], ["LOC-021", "CLN-006", "2026-12-30"], ["LOC-006", "CLN-003", "2026-12-30"], ["LOC-007", "CLN-003", "2026-12-31"], ["LOC-013", "CLN-005", "2026-12-31"]];
+function planOps(){
+  const now=new Date().toISOString();
+  const out=PLAN_DEC26.map(([pt,cl,d])=>({id:`dec26-${pt}-${d}`,data:{code:"",date:d,clinic:cl,point:pt,service:"Integrated Outreach",status:"Planned",dep:"",ret:"",team:[],leader:null,notes:"",
+    vtype:"",plan:"dec26",protection:"",siteFP:{name:"",phone:""},checks:{},supplies:{},flag:"",createdAt:now,updatedAt:now}}));
+  out.sort((x,y)=>(x.data.date+x.data.clinic+x.data.point).localeCompare(y.data.date+y.data.clinic+y.data.point));
+  out.forEach((r,i)=>r.data.code="DEC-"+String(i+1).padStart(2,"0"));
+  return out}
+const planLeft=()=>planOps().filter(r=>!S.ops.some(o=>o.id===r.id)).length;
 async function importPlan(btn){
-  if(!canWrite()){toast("سجّل الدخول أولاً.");return}
+  if(!S.admin||!canWrite()){toast("إدراج الخطة للمشرف فقط.");return}
   const rows=planOps().filter(r=>!S.ops.some(o=>o.id===r.id));
   if(!rows.length){toast("زيارات الخطة مدرجة مسبقاً.");return}
   if(btn){btn.disabled=true;btn.textContent="جارٍ الإدراج…"}
   if(supaOn()){const now=new Date().toISOString();const {error}=await sb.from("records").upsert(rows.map(r=>({collection:"ops",id:r.id,data:r.data,updated_at:now})));
-    if(error){toast(supaErr(error));if(btn){btn.disabled=false;btn.textContent="إدراج زيارات الخطة"}return}
+    if(error){toast(supaErr(error));if(btn){btn.disabled=false;btn.textContent="إدراج خطة 20–31 ديسمبر"}return}
     rows.forEach(r=>supaApply({collection:"ops",id:r.id,data:r.data},false));render()}
   else for(const r of rows)await put("ops",r.id,r.data);
-  toast(`أُدرجت ${rows.length} زيارة من خطة نوفمبر`);location.hash="ready"}
+  toast(`أُدرجت ${rows.length} زيارة من خطة 20–31 ديسمبر`);location.hash="ready"}
 
 const _afterRender=()=>{if(cur()==="stock")stkHint()};
 const RENDER={achv:vAchv,stock:vStock,admin:vAdmin,overview:vOverview,ready:vReady,ops:vOps,week:vWeek,clinics:vClinics,points:vPoints,staff:vStaff,reports:vReports};
@@ -1167,7 +1177,7 @@ function openOp(op,preset={}){
   if(!o.point)o.point=(POINTS.find(p=>p.clinic===o.clinic)||{}).id;
   o.team=o.team||[];o.checks=o.checks||{};o.supplies=o.supplies||{};o.siteFP=o.siteFP||{name:"",phone:""};
   o.leadPhone=o.leader?(staffPhone(o.leader)||(o.team.find(t=>t.id===o.leader)||{}).phone||""):"";
-  const ro=!canWrite();
+  const ro=!canOp();
   const dlg=$("#opDlg"),form=$("#opForm");
   const teamHTML=()=>{const ids=new Set(o.team.map(t=>t.id));const mine=S.staff.filter(s=>s.clinic===o.clinic),other=S.staff.filter(s=>s.clinic!==o.clinic);
     const row=(s,tag)=>{const on=ids.has(s.id),lead=o.leader===s.id;return `<div class="trow${on?" on":""}${lead?" lead":""}"><label class="tpick"><input type="checkbox" data-team="${esc(s.id)}" ${on?"checked":""} ${ro?"disabled":""}><span><b>${esc(s.name)}</b> · ${esc(RL[s.role]||s.role)} <span class="tag">${tag}</span></span></label>${on?`<label class="lpick"><input type="radio" name="leader" data-lead="${esc(s.id)}" ${lead?"checked":""} ${ro?"disabled":""}><svg class="fpi" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="7" r="2.2" fill="currentColor"/></svg><span>Focal Point</span></label>`:""}</div>`};
@@ -1188,7 +1198,7 @@ function openOp(op,preset={}){
     <div class="field"><label for="o-service">نوع الخدمة</label><select id="o-service">${opts(SERVICES,o.service)}</select></div>
     <div class="field"><label for="o-status">الحالة</label><select id="o-status">${opts(STATUSES,o.status)}</select></div>
     <div class="prep"><div class="ttl"><span>التنسيق قبل الزيارة</span><span id="o-rbar">${rbar(o)}</span></div>
-      ${(o.plan==="nov26"?`<p class="full sub2">ضمن خطة نوفمبر 2026</p>`:"")}
+      ${(o.plan==="nov26"?`<p class="full sub2">ضمن خطة نوفمبر 2026</p>`:o.plan==="dec26"?`<p class="full sub2">ضمن خطة 20–31 ديسمبر 2026</p>`:"")}
       <div class="field"><label for="o-vtype">نوع الزيارة</label><select id="o-vtype">${opts(VTYPES,o.vtype||"","—")}</select></div>
       <div class="field"><label for="o-prot">مشارك الحماية</label><input id="o-prot" value="${esc(o.protection||"")}" placeholder="من خطة التوزيع"></div>
       <div class="field"><label for="o-sfn">مسؤول المخيم (Site Focal Point)</label><input id="o-sfn" value="${esc(o.siteFP.name||"")}" placeholder="الاسم"></div>
@@ -1199,7 +1209,7 @@ function openOp(op,preset={}){
       ${(o.postponed||[]).length?`<div class="full"><p class="sub2">سجل التأجيل</p><ul class="hist">${o.postponed.map(h=>`<li><span class="mono">${esc(h.from)}</span> ← <span class="mono">${esc(h.to)}</span>${h.reason?" · "+esc(h.reason):""}</li>`).join("")}</ul></div>`:""}
     </div>
     <div class="field full"><label>الفريق <span id="teamCount" class="muted"></span></label><div class="team" id="teamBox"></div><div id="leadBox"></div>
-      <div class="inline-add"><input id="na-name" placeholder="اسم موظف جديد" aria-label="اسم الموظف"><select id="na-role" aria-label="المسمى">${opts(ROLES,"Doctor")}</select><input id="na-phone" dir="ltr" placeholder="059…" aria-label="الهاتف"><button type="button" class="btn sm" data-addstaff>+ إضافة للفريق</button></div></div>
+      ${S.readOnly?"":`<div class="inline-add"><input id="na-name" placeholder="اسم موظف جديد" aria-label="اسم الموظف"><select id="na-role" aria-label="المسمى">${opts(ROLES,"Doctor")}</select><input id="na-phone" dir="ltr" placeholder="059…" aria-label="الهاتف"><button type="button" class="btn sm" data-addstaff>+ إضافة للفريق</button></div>`}</div>
     <div class="report" id="repBox" hidden><div class="ttl">التقرير اليومي للزيارة</div>
       ${REPF.map(([k,l])=>`<div class="field"><label for="r-${k}">${l}</label><input id="r-${k}" type="number" min="0" inputmode="numeric" value="${esc(rep(o)[k]??"")}"></div>`).join("")}
       <div class="field" style="grid-column:1/-1"><label>المحاور المتكاملة المقدمة</label><div class="ticks">${TOPICS.map(([k,l])=>`<label><input type="checkbox" data-top="${k}" ${(rep(o).topics||[]).includes(k)?"checked":""}>${l}</label>`).join("")}</div></div>
@@ -1258,12 +1268,12 @@ function openOp(op,preset={}){
     const team=o.team.map(t=>({id:t.id,name:t.name,role:t.role,phone:t.id===o.leader?lp:(staffPhone(t.id)||t.phone||"")}));
     if(st==="Ready"&&!isReady(o)){toast("لا تصبح الزيارة «جاهزة» قبل اكتمال التأكيدات الأربعة.");return}
     const rec={...(op?Object.fromEntries(Object.entries(op).filter(([k])=>k!=="id")):{}),code:o.code,date:$("#o-date").value,clinic:o.clinic,point:$("#o-point").value,service:$("#o-service").value,status:st,dep:$("#o-dep").value,ret:$("#o-ret").value,team,leader:o.leader||null,notes:$("#o-notes").value.trim(),
-      vtype:$("#o-vtype").value,...($("#o-plan")?{plan:$("#o-plan").checked?"nov26":null}:{}),protection:$("#o-prot").value.trim(),siteFP:{name:$("#o-sfn").value.trim(),phone:$("#o-sfp").value.trim()},checks:{...o.checks},supplies:{...o.supplies},flag:$("#o-flag").value.trim(),createdAt:o.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+      vtype:$("#o-vtype").value,...($("#o-plan")?{plan:$("#o-plan").checked?(o.plan||"dec26"):null}:{}),protection:$("#o-prot").value.trim(),siteFP:{name:$("#o-sfn").value.trim(),phone:$("#o-sfp").value.trim()},checks:{...o.checks},supplies:{...o.supplies},flag:$("#o-flag").value.trim(),createdAt:o.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
     if(st==="Completed"){const n=id=>{const v=$(id).value;return v===""?0:Math.max(0,parseInt(v,10)||0)};rec.report={...Object.fromEntries(REPF.map(([k])=>[k,n("#r-"+k)])),topics:TOPICS.map(([k])=>k).filter(k=>form.querySelector(`[data-top="${k}"]`)?.checked),access:$("#r-acc").value.trim(),note:$("#r-note").value.trim()}}
     else if(o.report)rec.report=o.report;else delete rec.report;
     if(!rec.date){$("#o-date").focus();return}
     if(await put("ops",o.id,rec)){
-      const ls=S.staff.find(s=>s.id===o.leader);if(ls&&lp&&ls.phone!==lp){const {id,...b}=ls;put("staff",id,{...b,phone:lp})}
+      const ls=S.staff.find(s=>s.id===o.leader);if(ls&&lp&&ls.phone!==lp&&!S.readOnly){const {id,...b}=ls;put("staff",id,{...b,phone:lp})}
       toast(isNew?"أُدرجت العملية "+rec.code:"حُفظت التعديلات");
       if(isNew)showExport({id:o.id,...rec},true);else dlg.close()}};
   dlg.showModal();
