@@ -1140,11 +1140,11 @@ function planOpsNov(){
   out.sort((x,y)=>(x.data.date+x.data.clinic+x.data.point).localeCompare(y.data.date+y.data.clinic+y.data.point));
   out.forEach((r,i)=>r.data.code="NOV-"+String(i+1).padStart(2,"0"));
   return out}
-const PLAN_DEC26=[["LOC-001", "CLN-001", "2026-12-20"], ["LOC-015", "CLN-005", "2026-12-20"], ["LOC-002", "CLN-001", "2026-12-21"], ["LOC-026", "CLN-007", "2026-12-21"], ["LOC-014", "CLN-005", "2026-12-21"], ["LOC-025", "CLN-007", "2026-12-22"], ["LOC-011", "CLN-004", "2026-12-22"], ["LOC-004", "CLN-002", "2026-12-22"], ["LOC-023", "CLN-007", "2026-12-23"], ["LOC-009", "CLN-004", "2026-12-23"], ["LOC-024", "CLN-007", "2026-12-24"], ["LOC-027", "CLN-004", "2026-12-24"], ["LOC-012", "CLN-004", "2026-12-27"], ["LOC-003", "CLN-002", "2026-12-28"], ["LOC-028", "CLN-006", "2026-12-28"], ["LOC-020", "CLN-006", "2026-12-29"], ["LOC-005", "CLN-003", "2026-12-29"], ["LOC-021", "CLN-006", "2026-12-30"], ["LOC-006", "CLN-003", "2026-12-30"], ["LOC-007", "CLN-003", "2026-12-31"], ["LOC-013", "CLN-005", "2026-12-31"]];
+const PLAN_DEC26=[["LOC-001", "CLN-001", "2026-12-20"], ["LOC-015", "CLN-005", "2026-12-20"], ["LOC-002", "CLN-001", "2026-12-21"], ["LOC-029", "CLN-007", "2026-12-21"], ["LOC-014", "CLN-005", "2026-12-21"], ["LOC-030", "CLN-007", "2026-12-22"], ["LOC-011", "CLN-004", "2026-12-22"], ["LOC-004", "CLN-002", "2026-12-22"], ["LOC-023", "CLN-007", "2026-12-23"], ["LOC-009", "CLN-004", "2026-12-23"], ["LOC-031", "CLN-007", "2026-12-24"], ["LOC-027", "CLN-004", "2026-12-24"], ["LOC-012", "CLN-004", "2026-12-27"], ["LOC-003", "CLN-002", "2026-12-28"], ["LOC-028", "CLN-006", "2026-12-28"], ["LOC-020", "CLN-006", "2026-12-29", "الخطة تذكر «مركز إيواء جرار القدوة»؛ رُبطت بنقطته البديلة الحالية. تأكد من المكان."], ["LOC-005", "CLN-003", "2026-12-29"], ["LOC-021", "CLN-006", "2026-12-30"], ["LOC-006", "CLN-003", "2026-12-30"], ["LOC-007", "CLN-003", "2026-12-31"], ["LOC-013", "CLN-005", "2026-12-31"]];
 function planOps(){
   const now=new Date().toISOString();
-  const out=PLAN_DEC26.map(([pt,cl,d])=>({id:`dec26-${pt}-${d}`,data:{code:"",date:d,clinic:cl,point:pt,service:"Integrated Outreach",status:"Planned",dep:"",ret:"",team:[],leader:null,notes:"",
-    vtype:"",plan:"dec26",protection:"",siteFP:{name:"",phone:""},checks:{},supplies:{},flag:"",createdAt:now,updatedAt:now}}));
+  const out=PLAN_DEC26.map(([pt,cl,d,fl])=>({id:`dec26-${pt}-${d}`,data:{code:"",date:d,clinic:cl,point:pt,service:"Integrated Outreach",status:"Planned",dep:"",ret:"",team:[],leader:null,notes:"",
+    vtype:"",plan:"dec26",protection:"",siteFP:{name:"",phone:""},checks:{},supplies:{},flag:fl||"",createdAt:now,updatedAt:now}}));
   out.sort((x,y)=>(x.data.date+x.data.clinic+x.data.point).localeCompare(y.data.date+y.data.clinic+y.data.point));
   out.forEach((r,i)=>r.data.code="DEC-"+String(i+1).padStart(2,"0"));
   return out}
